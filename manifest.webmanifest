@@ -1,0 +1,15 @@
+{
+  "name": "حياتي | نظام إدارة الحياة",
+  "short_name": "حياتي",
+  "description": "نظام عربي لتنظيم الوقت والمهام والعادات والأهداف والمتابعة الشخصية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8ff",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
