@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hayati-planner-v6';
+const CACHE_NAME = 'hayati-planner-v7';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './enhancements.js'];
 
 self.addEventListener('install', event => {
@@ -21,7 +21,7 @@ async function injectEnhancements(response) {
   if (!response || !response.ok) return response;
   const html = await response.text();
   if (html.includes('enhancements.js')) return new Response(html, {status: response.status, statusText: response.statusText, headers: response.headers});
-  const updated = html.replace('</body>', '<script src="./enhancements.js?v=5"></script></body>');
+  const updated = html.replace('</body>', '<script src="./enhancements.js?v=6"></script></body>');
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('content-encoding');
