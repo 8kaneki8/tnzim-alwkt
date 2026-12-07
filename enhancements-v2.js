@@ -54,7 +54,7 @@ window.saveQuickTask=function(e){
  save();closeModal();render();toast('تمت إضافة المهمة');
 };
 function personalView(){
- const tiles=[['habits','↗','العادات اليومية',db.habits.length],['goals','◎','الأهداف',db.goals.length],['worship','☾','المتابعة الدينية',db.worship.length],['quran','۞','القرآن والحفظ',db.quran.length],['review','♡','محاسبة النفس',db.reflections.length],['daily','✎','المراجعة اليومية',db.reviews.length],['weekly','▤','المراجعة الأسبوعية',Object.keys(db.weeklyReviews||{}).length]];
+ const tiles=[['habits','↗','العادات اليومية',db.habits.length],['goals','◎','الأهداف',db.goals.length],['worship','☾','المتابعة الدينية',db.worship.length],['quran','۞','القرآن والحفظ',db.quran.length],['review','♡','محاسبة النفس',db.reflections.length],['daily','✎','المراجعة اليومية',db.reviews.length],['weekly','▤','المراجعة الأسبوعية',Object.keys(db.weeklyReviews||{}).length],['routine','◷','روتيني اليومي',(db.recurringTasks||[]).length],['focus','◉','مؤقت التركيز',(db.focusSessions||[]).length]];
  return head('مساحة واحدة لعاداتك وأهدافك ومتابعتك الشخصية.')+'<div class="personal-grid">'+tiles.map(x=>'<button class="personal-link" onclick="go(\''+x[0]+'\')"><span class="stat-icon">'+x[1]+'</span><span style="flex:1"><b>'+x[2]+'</b><span class="muted small" style="display:block">افتح السجل وتابع تقدمك</span></span><span class="pill">'+x[3]+'</span></button>').join('')+'</div><div class="notice" style="margin-top:16px">كل عناصر المتابعة اختيارية. اختر ما يناسبك وراجع تقدمك دون ضغط.</div>';
 }
 let charts=[];
@@ -88,6 +88,7 @@ window.render=function(){
  if(page==='personal'){$('#view').innerHTML=personalView();return}
  if(page==='analytics'){$('#view').innerHTML=reportView();window.drawHayatiReports();return}
  originalRender();
+ if(page==='settings'&&$('#hayatiTheme'))$('#hayatiTheme').value=db.settings.theme||'light';
 };
 const originalSettings=window.settings;
 window.settings=function(){
@@ -117,6 +118,7 @@ window.save=window.save;
 applyTheme();
 if(!location.hash){try{history.replaceState({page:page},'','#'+page)}catch{}}
 activeNav();
+render();
 let lastReminder='';
 function reminderCheck(){
  if(!db.settings.remindersEnabled)return;
