@@ -1,0 +1,86 @@
+/* Hayati Quran daily wird — linked to a real daily task */
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const plan=()=>db.quranWirdPlan||null;
+const surahs=()=>window.HAYATI_QURAN_SURAHS||[];
+const starts=()=>window.HAYATI_QURAN_PAGE_STARTS||[];
+const sid=()=> 'quran-wird-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+const safe=s=>typeof esc==='function'?esc(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function meta(id){return surahs().find(s=>s.id===Number(id))}
+function verseBefore(v){if(v.ayah>1)return {surah:v.surah,ayah:v.ayah-1};const prev=meta(v.surah-1);return prev?{surah:prev.id,ayah:prev.total_verses}:{surah:1,ayah:1}}
+function verseLabel(v){const s=meta(v.surah);return (s?s.name:'السورة '+v.surah)+'، الآية '+v.ayah}
+function range(p){
+ const a=starts();if(!a.length||p<1||p>604)return null;
+ const from=a[p-1],next=p<604?a[p]:{surah:114,ayah:7},to=p<604?verseBefore(next):{surah:114,ayah:6};
+ return {from,to,fromText:verseLabel(from),toText:verseLabel(to)}
+}
+function pageRange(start,count){const end=Math.min(604,start+count-1),a=range(start),b=range(end);return {start,end,from:a.from,to:b.to,fromText:a.fromText,toText:b.toText}}
+function ensureTask(){
+ const p=plan();if(!p||p.active===false||p.currentPage>604)return null;
+ p.history=p.history||[];
+ const todayDate=today(),done=p.history.some(h=>h.date===todayDate);
+ let t=db.tasks.find(x=>x.quranWirdPlanId===p.id&&x.quranWirdDate===todayDate);
+ if(!t&&!done){
+  const r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
+  t={id:sid(),title:p.taskTitle||'الورد القرآني اليومي',date:todayDate,time:'',durationMinutes:20,category:'القرآن',priority:'مهمة',status:'todo',notes:'الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText,quranWirdPlanId:p.id,quranWirdDate:todayDate,quranWirdStartPage:r.start,quranWirdEndPage:r.end};
+  db.tasks.push(t);save();
+ }
+ if(t)p.todayTaskId=t.id;
+ return t||null;
+}
+function renderPanel(){
+ const p=plan();
+ if(!p)return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">حدد مقدارًا يوميًا، وسنحسب لك بداية الورد ونهايته حسب صفحات مصحف المدينة (604 صفحات).</p></div><span class="stat-icon">۞</span></div><div class="notice" style="margin:12px 0">مثال: صفحتان يوميًا. سيحدد الموقع لك السورة والآية التي تبدأ منها وتنتهي عندها، ويربط الورد بمهمة يومية في جدول المهام.</div><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد الورد اليومي</button></section>';
+ if(p.active===false)return '<section class="card" style="margin:16px 0"><h3>الورد القرآني متوقف</h3><button class="btn" onclick="hayatiOpenWirdSetup()">إعادة تفعيل / تعديل الورد</button></section>';
+ const t=ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),history=(p.history||[]).slice(-5).reverse(),done=(p.history||[]).some(h=>h.date===today());
+ if(Number(p.currentPage)>604)return '<section class="card" style="margin:16px 0"><h3>ما شاء الله، أتممت صفحات المصحف في خطتك الحالية</h3><p class="muted small">يمكنك بدء خطة جديدة من صفحة تختارها.</p><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد خطة جديدة</button></section>';
+ return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">مقدار الورد: '+Number(p.pagesPerDay)+' '+(Number(p.pagesPerDay)===1?'صفحة':'صفحات')+' يوميًا · صفحة البداية في الخطة: '+p.startPage+'</p></div><span class="stat-icon">۞</span></div>'+
+ '<div style="background:var(--pale);border-radius:14px;padding:16px;margin:14px 0"><div class="muted small">ورد اليوم · الصفحات '+r.start+' – '+r.end+'</div><div style="font-size:16px;font-weight:800;margin:8px 0">من '+safe(r.fromText)+' إلى '+safe(r.toText)+'</div><div class="muted small">الجزء المطلوب: '+(r.end-r.start+1)+' '+(r.end-r.start+1===1?'صفحة':'صفحات')+'</div></div>'+
+ '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
+ '<div class="progress" style="margin:10px 0 14px"><span style="width:'+Math.min(100,Math.round((Number(p.currentPage)-1)/604*100))+'%"></span></div>'+
+ '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':'<button class="btn" onclick="hayatiCompleteWird()">تممت الورد اليوم</button>')+'<button class="btn secondary" onclick="go(\\'tasks\\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
+ '<p class="muted small" style="margin-top:10px">اسم المهمة المرتبطة: '+safe(p.taskTitle||'الورد القرآني اليومي')+' — تظهر تلقائيًا ضمن مهام اليوم، وإتمامها من هنا يحدّث تقدم الورد.</p>'+
+ (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">مكتمل</span></div>').join(''):'')+
+ '</section>';
+}
+window.hayatiOpenWirdSetup=function(){
+ const p=plan()||{pagesPerDay:2,startPage:1,currentPage:1,taskTitle:'الورد القرآني اليومي'};
+ const opts=Array.from({length:604},(_,i)=>'<option value="'+(i+1)+'" '+(Number(p.startPage)===i+1?'selected':'')+'>صفحة '+(i+1)+'</option>').join('');
+ $('#modalRoot').innerHTML='<div class="modal-wrap" onclick="if(event.target===this)closeModal()"><form class="modal" onsubmit="hayatiSaveWirdSetup(event)"><h3>إعداد الورد القرآني اليومي</h3><div class="field"><label>عدد الصفحات يوميًا</label><input name="pagesPerDay" type="number" min="1" max="20" step="1" value="'+(p.pagesPerDay||2)+'" required></div><div class="field"><label>صفحة البداية في الخطة</label><select name="startPage">'+opts+'</select></div><div class="field"><label>اسم المهمة التي سيرتبط بها الورد</label><input name="taskTitle" maxlength="70" value="'+safe(p.taskTitle||'الورد القرآني اليومي')+'" required></div><div class="notice">سيُنشئ الموقع مهمة بهذا الاسم كل يوم داخل جدول المهام، ويكتب داخلها نطاق الصفحات والسورة والآيات. عند إتمامها يتقدم الورد تلقائيًا لليوم التالي.</div><div class="modal-actions"><button class="btn">حفظ الخطة</button><button type="button" class="btn ghost" onclick="closeModal()">إلغاء</button></div></form></div>';
+};
+window.hayatiSaveWirdSetup=function(e){
+ e.preventDefault();const f=new FormData(e.target),pages=Math.max(1,Math.min(20,Math.floor(Number(f.get('pagesPerDay'))||2))),start=Math.max(1,Math.min(604,Math.floor(Number(f.get('startPage'))||1))),title=String(f.get('taskTitle')||'الورد القرآني اليومي').trim()||'الورد القرآني اليومي';
+ let p=plan();
+ if(p&&Number(p.startPage)!==start&&!confirm('تغيير صفحة البداية سيعيد الخطة إلى البداية الجديدة ويمسح سجل تقدم هذه الخطة فقط. هل تريد المتابعة؟'))return;
+ if(!p||Number(p.startPage)!==start){p={id:sid(),startPage:start,currentPage:start,history:[],createdAt:Date.now(),active:true};db.quranWirdPlan=p}
+ p.pagesPerDay=pages;p.taskTitle=title;p.active=true;
+ const t=db.tasks.find(x=>x.quranWirdPlanId===p.id&&x.quranWirdDate===today());
+ if(t){t.title=title;const r=pageRange(Number(p.currentPage)||start,pages);t.quranWirdStartPage=r.start;t.quranWirdEndPage=r.end;t.notes='الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText}
+ save();closeModal();render();toast('تم حفظ الورد وربطه بمهمة يومية');
+};
+window.hayatiCompleteWird=function(taskId){
+ const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;
+ p.history=p.history||[];const date=today();if(p.history.some(h=>h.date===date)){toast('تم تسجيل ورد اليوم بالفعل');return}
+ const t=taskId?db.tasks.find(x=>x.id===taskId):ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
+ if(t){t.status='done';t.completedAt=Date.now()}
+ p.history.push({date,startPage:r.start,endPage:r.end,taskId:t?.id||null,completedAt:Date.now()});
+ p.currentPage=r.end+1;p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
+};
+function undoWird(task){
+ const p=plan();if(!p||!confirm('إلغاء تسجيل إتمام الورد؟ سيعود نفس مقدار الصفحات ليكون هو الورد الحالي.'))return;
+ const i=(p.history||[]).findIndex(h=>h.taskId===task.id);if(i<0)return;
+ const h=p.history[i];p.history.splice(i,1);p.currentPage=h.startPage;task.status='todo';delete task.completedAt;save();render();toast('تم التراجع عن إتمام الورد');
+}
+const baseToggle=window.toggleTask;
+if(typeof baseToggle==='function')window.toggleTask=function(id){
+ const t=db.tasks.find(x=>String(x.id)===String(id));
+ if(t&&t.quranWirdPlanId&&plan()?.id===t.quranWirdPlanId){
+  if(t.status==='done')return undoWird(t);
+  return window.hayatiCompleteWird(t.id);
+ }
+ return baseToggle(id);
+};
+const baseQuran=window.quran;
+if(typeof baseQuran==='function')window.quran=function(){const panel=renderPanel();return panel+baseQuran()};
+})();
