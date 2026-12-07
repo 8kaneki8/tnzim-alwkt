@@ -112,7 +112,7 @@ document.addEventListener('keydown',e=>{
 });
 const oldDashboard=window.dashboard;
 window.dashboard=function(){
- return oldDashboard()+'<div class="card" style="margin-top:16px"><div class="row between"><div><h3>وصول سريع</h3><p class="muted small">انتقل مباشرة إلى الأقسام المهمة</p></div><button class="btn" onclick="openQuickAdd()">＋ مهمة سريعة</button></div><div class="quick-shortcuts"><button class="btn secondary" onclick="go(\'tasks\')">كل المهام</button><button class="btn secondary" onclick="go(\'calendar\')">التقويم</button><button class="btn secondary" onclick="go(\'analytics\')">التقارير</button><button class="btn secondary" onclick="go(\'personal\')">المتابعة الشخصية</button><button class="btn secondary" onclick="go(\'tasks\');window.hayatiStatus=\'favorite\';render()">المفضلة ★</button></div></div>';
+ return oldDashboard()+'<div class="card" style="margin-top:16px"><div class="row between"><div><h3>وصول سريع</h3><p class="muted small">انتقل مباشرة إلى الأقسام المهمة</p></div></div><div class="quick-shortcuts"><button class="btn secondary" onclick="go(\'tasks\')">كل المهام</button><button class="btn secondary" onclick="go(\'calendar\')">التقويم</button><button class="btn secondary" onclick="go(\'analytics\')">التقارير</button><button class="btn secondary" onclick="go(\'personal\')">المتابعة الشخصية</button><button class="btn secondary" onclick="go(\'tasks\');window.hayatiStatus=\'favorite\';render()">المفضلة ★</button></div></div>';
 };
 $('#quickAdd').onclick=()=>openForm('task');
 $('#quickAddFast').onclick=openQuickAdd;
