@@ -22,6 +22,7 @@ function ensureTask(){
  const p=plan();if(!p||p.active===false||p.currentPage>604)return null;
  p.history=p.history||[];
  const todayDate=today(),done=p.history.some(h=>h.date===todayDate&&h.kind!=='extra');
+ if(!done&&wirdBalance(p).ahead>0){p.todayTaskId=null;return null;}
  let t=db.tasks.find(x=>x.quranWirdPlanId===p.id&&x.quranWirdDate===todayDate);
  if(!t&&!done){
   const r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
@@ -35,13 +36,13 @@ function renderPanel(){
  const p=plan();
  if(!p)return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">حدد مقدارًا يوميًا، وسنحسب لك بداية الورد ونهايته حسب صفحات مصحف المدينة (604 صفحات).</p></div><span class="stat-icon">۞</span></div><div class="notice" style="margin:12px 0">مثال: صفحتان يوميًا. سيحدد الموقع لك السورة والآية التي تبدأ منها وتنتهي عندها، ويربط الورد بمهمة يومية في جدول المهام.</div><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد الورد اليومي</button></section>';
  if(p.active===false)return '<section class="card" style="margin:16px 0"><h3>الورد القرآني متوقف</h3><button class="btn" onclick="hayatiOpenWirdSetup()">إعادة تفعيل / تعديل الورد</button></section>';
- const t=ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),history=(p.history||[]).slice(-7).reverse(),done=(p.history||[]).some(h=>h.date===today()&&h.kind!=='extra'),balance=wirdBalance(p);
+ const t=ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),history=(p.history||[]).slice(-7).reverse(),done=(p.history||[]).some(h=>h.date===today()&&h.kind!=='extra'),balance=wirdBalance(p),covered=!done&&balance.ahead>0;
  if(Number(p.currentPage)>604)return '<section class="card" style="margin:16px 0"><h3>ما شاء الله، أتممت صفحات المصحف في خطتك الحالية</h3><p class="muted small">يمكنك بدء خطة جديدة من صفحة تختارها.</p><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد خطة جديدة</button></section>';
  return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">مقدار الورد: '+Number(p.pagesPerDay)+' '+(Number(p.pagesPerDay)===1?'صفحة':'صفحات')+' يوميًا · صفحة البداية في الخطة: '+p.startPage+'</p></div><span class="stat-icon">۞</span></div>'+
  '<div style="background:var(--pale);border-radius:14px;padding:16px;margin:14px 0"><div class="muted small">ورد اليوم · الصفحات '+r.start+' – '+r.end+'</div><div style="font-size:16px;font-weight:800;margin:8px 0">من '+safe(r.fromText)+' إلى '+safe(r.toText)+'</div><div class="muted small">الجزء المطلوب: '+(r.end-r.start+1)+' '+(r.end-r.start+1===1?'صفحة':'صفحات')+'</div></div>'+
- '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
+ '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':covered?'ورد اليوم مغطى من رصيدك':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
  '<div class="progress" style="margin:10px 0 14px"><span style="width:'+Math.min(100,Math.round((Number(p.currentPage)-1)/604*100))+'%"></span></div>'+ '<div class="notice" style="margin:10px 0 14px">'+(balance.ahead?'أنت متقدم عن جدولك بـ '+balance.ahead+' '+(balance.ahead===1?'يوم':'أيام')+'.':balance.late?'أنت متأخر عن جدولك بـ '+balance.late+' '+(balance.late===1?'يوم':'أيام')+'.':'أنت على موعدك في الورد، بارك الله فيك.')+'<div class="muted small" style="margin-top:4px">الرصيد يُحسب تلقائيًا: كل ورد إضافي يضيف يومًا، وكل يوم يمر يستهلك يومًا من الرصيد.</div></div>'+
- '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':'<button class="btn" onclick="hayatiCompleteWird()">تممت الورد اليوم</button>')+(done?'<button class="btn secondary" onclick="hayatiCompleteExtraWird()">＋ إنجاز ورد إضافي (ورد الغد)</button>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
+ '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<button class="btn" onclick="hayatiCompleteWird()">تممت الورد اليوم</button>')+((done||covered)?'<button class="btn secondary" onclick="hayatiCompleteExtraWird()">＋ إنجاز ورد إضافي</button>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
  '<p class="muted small" style="margin-top:10px">اسم المهمة المرتبطة: '+safe(p.taskTitle||'الورد القرآني اليومي')+' — تظهر تلقائيًا ضمن مهام اليوم، وإتمامها من هنا يحدّث تقدم الورد.</p>'+
  (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">مكتمل</span></div>').join(''):'')+
  '</section>';
@@ -77,7 +78,7 @@ window.hayatiCompleteExtraWird=function(){const p=plan();if(!p||p.active===false
 function undoWird(task){
  const p=plan();if(!p||!confirm('إلغاء تسجيل إتمام الورد؟ سيعود نفس مقدار الصفحات ليكون هو الورد الحالي.'))return;
  const i=(p.history||[]).findIndex(h=>h.taskId===task.id);if(i<0)return;
- const h=p.history[i];p.history.splice(i,1);p.currentPage=h.startPage;task.status='todo';delete task.completedAt;save();render();toast('تم التراجع عن إتمام الورد');
+ const h=p.history[i];p.history.splice(i,1);p.currentPage=Math.max(Number(p.startPage)||1,...p.history.map(x=>Number(x.endPage)||0).map(n=>n+1));task.status='todo';delete task.completedAt;save();render();toast('تم التراجع عن إتمام الورد');
 }
 const baseToggle=window.toggleTask;
 if(typeof baseToggle==='function')window.toggleTask=function(id){
