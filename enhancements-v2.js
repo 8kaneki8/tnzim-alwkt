@@ -25,7 +25,7 @@ function favorites(){return db.tasks.filter(t=>t.favorite===true&&t.status!=='ca
 window.toggleFavoriteTask=function(id){const t=db.tasks.find(x=>x.id===id);if(!t)return;t.favorite=!t.favorite;save();render();toast(t.favorite?'أضيفت إلى المفضلة':'أزيلت من المفضلة')};
 function taskRows(list){
  if(!list.length)return empty('لا توجد مهام مطابقة.');
- return '<div class="task-list">'+list.map(t=>'<div class="task-row"><div class="task-title '+(t.status==='done'?'done':'')+'">'+esc(t.title)+'<div class="muted small">'+(t.date||today())+(t.time?' · '+esc(t.time):'')+(t.priority?' · '+esc(t.priority):'')+'</div></div><span class="pill">'+esc(t.category||'غير مصنف')+'</span><span class="pill">'+esc(window.taskStatus(t))+'</span><button type="button" class="favorite-btn '+(t.favorite?'is-favorite':'')+'" title="المفضلة" onclick="toggleFavoriteTask(\''+t.id+'\')">'+(t.favorite?'★':'☆')+'</button><button class="icon-btn" title="تعديل" onclick="openForm(\\'task\\',\\''+t.id+'\\')">✎</button><button class="icon-btn" title="حذف" onclick="removeItem(\\'tasks\\',\\''+t.id+'\\')">×</button></div>').join('')+'</div>';
+ return '<div class="task-list">'+list.map(t=>'<div class="task-row"><div class="task-title '+(t.status==='done'?'done':'')+'">'+esc(t.title)+'<div class="muted small">'+(t.date||today())+(t.time?' · '+esc(t.time):'')+(t.priority?' · '+esc(t.priority):'')+'</div></div><span class="pill">'+esc(t.category||'غير مصنف')+'</span><span class="pill">'+esc(window.taskStatus(t))+'</span><button type="button" class="favorite-btn '+(t.favorite?'is-favorite':'')+'" title="المفضلة" onclick="toggleFavoriteTask(\''+t.id+'\')">'+(t.favorite?'★':'☆')+'</button><button class="icon-btn" title="تعديل" onclick="openForm(\'task\',\''+t.id+'\')">✎</button><button class="icon-btn" title="حذف" onclick="removeItem(\'tasks\',\''+t.id+'\')">×</button></div>').join('')+'</div>';
 }
 function tasksView(){
  const all=db.tasks.filter(t=>t.status!=='cancel'),q=window.hayatiQ||'',st=window.hayatiStatus||'all',cat=window.hayatiCat||'all',pri=window.hayatiPri||'all';
@@ -55,7 +55,7 @@ window.saveQuickTask=function(e){
 };
 function personalView(){
  const tiles=[['habits','↗','العادات اليومية',db.habits.length],['goals','◎','الأهداف',db.goals.length],['worship','☾','المتابعة الدينية',db.worship.length],['quran','۞','القرآن والحفظ',db.quran.length],['review','♡','محاسبة النفس',db.reflections.length],['daily','✎','المراجعة اليومية',db.reviews.length],['weekly','▤','المراجعة الأسبوعية',Object.keys(db.weeklyReviews||{}).length]];
- return head('مساحة واحدة لعاداتك وأهدافك ومتابعتك الشخصية.')+'<div class="personal-grid">'+tiles.map(x=>'<button class="personal-link" onclick="go(\\''+x[0]+'\\')"><span class="stat-icon">'+x[1]+'</span><span style="flex:1"><b>'+x[2]+'</b><span class="muted small" style="display:block">افتح السجل وتابع تقدمك</span></span><span class="pill">'+x[3]+'</span></button>').join('')+'</div><div class="notice" style="margin-top:16px">كل عناصر المتابعة اختيارية. اختر ما يناسبك وراجع تقدمك دون ضغط.</div>';
+ return head('مساحة واحدة لعاداتك وأهدافك ومتابعتك الشخصية.')+'<div class="personal-grid">'+tiles.map(x=>'<button class="personal-link" onclick="go(\''+x[0]+'\')"><span class="stat-icon">'+x[1]+'</span><span style="flex:1"><b>'+x[2]+'</b><span class="muted small" style="display:block">افتح السجل وتابع تقدمك</span></span><span class="pill">'+x[3]+'</span></button>').join('')+'</div><div class="notice" style="margin-top:16px">كل عناصر المتابعة اختيارية. اختر ما يناسبك وراجع تقدمك دون ضغط.</div>';
 }
 let charts=[];
 function chartLib(){
@@ -110,7 +110,7 @@ document.addEventListener('keydown',e=>{
 });
 const oldDashboard=window.dashboard;
 window.dashboard=function(){
- return oldDashboard()+'<div class="card" style="margin-top:16px"><div class="row between"><div><h3>وصول سريع</h3><p class="muted small">انتقل مباشرة إلى الأقسام المهمة</p></div><button class="btn" onclick="openQuickAdd()">＋ مهمة سريعة</button></div><div class="quick-shortcuts"><button class="btn secondary" onclick="go(\\'tasks\\')">كل المهام</button><button class="btn secondary" onclick="go(\\'calendar\\')">التقويم</button><button class="btn secondary" onclick="go(\\'analytics\\')">التقارير</button><button class="btn secondary" onclick="go(\\'personal\\')">المتابعة الشخصية</button><button class="btn secondary" onclick="go(\\'tasks\\');window.hayatiStatus=\\'favorite\\';render()">المفضلة ★</button></div></div>';
+ return oldDashboard()+'<div class="card" style="margin-top:16px"><div class="row between"><div><h3>وصول سريع</h3><p class="muted small">انتقل مباشرة إلى الأقسام المهمة</p></div><button class="btn" onclick="openQuickAdd()">＋ مهمة سريعة</button></div><div class="quick-shortcuts"><button class="btn secondary" onclick="go(\'tasks\')">كل المهام</button><button class="btn secondary" onclick="go(\'calendar\')">التقويم</button><button class="btn secondary" onclick="go(\'analytics\')">التقارير</button><button class="btn secondary" onclick="go(\'personal\')">المتابعة الشخصية</button><button class="btn secondary" onclick="go(\'tasks\');window.hayatiStatus=\'favorite\';render()">المفضلة ★</button></div></div>';
 };
 $('#quickAdd').onclick=openQuickAdd;
 window.save=window.save;
