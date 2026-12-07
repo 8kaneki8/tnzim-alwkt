@@ -97,6 +97,98 @@ window.taskList=function(arr){if(!arr.length)return empty('لا توجد مها�
 const closeStyle='<style id="daily-close-style">.task-result-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}.task-result-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:19px;font-weight:800;cursor:pointer}.task-result-btn.is-done{color:#16834b}.task-result-btn.is-missed{color:#c43d45}.task-result-btn.is-done.selected{background:#dcfce7;border-color:#16a34a}.task-result-btn.is-missed.selected{background:#fee2e2;border-color:#dc2626}.day-close-card{margin-top:16px}.day-close-card h3{margin:0 0 5px}@media(max-width:520px){.task-row{flex-wrap:wrap}.task-result-actions{margin-inline-start:auto}}</style>';
 document.head.insertAdjacentHTML('beforeend',closeStyle);
 
+
+/* Modal safety: explicit close control + automatic draft recovery.
+   Drafts are stored separately from the planner database and never alter task records. */
+(function(){
+ const DRAFT_PREFIX='hayati-modal-draft-v1:';
+ const root=document.getElementById('modalRoot');
+ if(!root)return;
+ function currentForm(){return root.querySelector('form.modal,form')}
+ function keyFor(form){
+   const signature=(form.getAttribute('onsubmit')||form.querySelector('h3')?.textContent||'form').replace(/\s+/g,' ').trim();
+   return DRAFT_PREFIX+signature;
+ }
+ function readControls(form){
+   return Array.from(form.querySelectorAll('input,select,textarea')).filter(el=>el.type!=='file'&&el.name).map((el,index)=>({
+     name:el.name,type:el.type,index,value:el.value,checked:!!el.checked,
+     selected:el.tagName==='SELECT'?Array.from(el.options).filter(o=>o.selected).map(o=>o.value):undefined
+   }));
+ }
+ function persist(form){
+   if(!form)return;
+   try{localStorage.setItem(keyFor(form),JSON.stringify({savedAt:Date.now(),controls:readControls(form)}))}catch(e){}
+ }
+ function restore(form){
+   if(!form||form.dataset.hayatiDraftRestored==='1')return;
+   form.dataset.hayatiDraftRestored='1';
+   let draft;
+   try{draft=JSON.parse(localStorage.getItem(keyFor(form))||'null')}catch(e){draft=null}
+   if(!draft||!Array.isArray(draft.controls))return;
+   const controls=Array.from(form.querySelectorAll('input,select,textarea')).filter(el=>el.type!=='file'&&el.name);
+   draft.controls.forEach(saved=>{
+     const matches=controls.filter(el=>el.name===saved.name);
+     const el=matches[saved.index]||matches[0];
+     if(!el)return;
+     if(el.type==='checkbox'||el.type==='radio')el.checked=!!saved.checked;
+     else if(el.tagName==='SELECT'&&Array.isArray(saved.selected)){
+       Array.from(el.options).forEach(o=>o.selected=saved.selected.includes(o.value));
+     }else if(saved.value!==undefined)el.value=saved.value;
+   });
+   if(typeof window.refreshFreeTimeSlots==='function'&&form.querySelector('#freeTimeSlots'))window.refreshFreeTimeSlots();
+   if(typeof window.updateTaskSessionSummary==='function'&&form.querySelector('#taskSessionSummary'))window.updateTaskSessionSummary();
+   if(typeof window.toggleCustomTaskCategory==='function'&&form.querySelector('#customTaskCategoryWrap'))window.toggleCustomTaskCategory();
+   const category=form.querySelector('#taskCategory');
+   if(category&&category.value&&typeof window.chooseTaskCategory==='function')window.chooseTaskCategory(category.value);
+ }
+ function prepare(){
+   const form=currentForm();
+   if(!form)return;
+   restore(form);
+   const wrap=root.querySelector('.modal-wrap');
+   if(wrap){
+     /* Clicking the dimmed backdrop must not dismiss an unfinished form. */
+     wrap.removeAttribute('onclick');
+     wrap.onclick=null;
+   }
+   const modal=form.classList.contains('modal')?form:form.closest('.modal');
+   if(modal&&!modal.querySelector('.hayati-modal-close')){
+     const bar=document.createElement('div');
+     bar.className='hayati-modal-topbar';
+     const close=document.createElement('button');
+     close.type='button';close.className='btn ghost hayati-modal-close';
+     close.textContent='✕ إغلاق';
+     close.addEventListener('click',()=>window.closeModal());
+     bar.appendChild(close);
+     modal.insertBefore(bar,modal.firstChild);
+   }
+   form.querySelectorAll('.modal-actions .btn.ghost').forEach(btn=>{
+     if(btn.textContent.trim()==='إلغاء')btn.textContent='إغلاق';
+   });
+ }
+ root.addEventListener('input',e=>{const form=e.target.closest('form');if(form)persist(form)});
+ root.addEventListener('change',e=>{const form=e.target.closest('form');if(form)persist(form)});
+ root.addEventListener('submit',e=>{const form=e.target.closest('form');if(form){form.dataset.hayatiSubmitAttempt='1';persist(form)}},true);
+ const observer=new MutationObserver(()=>prepare());
+ observer.observe(root,{childList:true,subtree:true});
+ window.addEventListener('pagehide',()=>persist(currentForm()));
+ const originalClose=window.closeModal;
+ if(typeof originalClose==='function'){
+   window.closeModal=function(){
+     const form=currentForm();
+     if(form&&form.dataset.hayatiSubmitAttempt==='1'){
+       try{localStorage.removeItem(keyFor(form))}catch(e){}
+     }else if(form)persist(form);
+     return originalClose.apply(this,arguments);
+   };
+ }
+ const style=document.createElement('style');
+ style.id='hayati-modal-draft-style';
+ style.textContent='.hayati-modal-topbar{display:flex;justify-content:flex-start;align-items:center;margin:-8px 0 10px}.hayati-modal-close{font-size:12px;padding:7px 12px}.modal-wrap{cursor:default}.modal{cursor:auto}';
+ document.head.appendChild(style);
+ prepare();
+})();
+
 init();occurrences();save();addNav();
 window.toggleCustomTaskCategory();
 if(db.timer?.status==='running'&&db.timer.deadline){tick=setInterval(timerStep,250);if(db.timer.deadline<=Date.now())timerStep()}
