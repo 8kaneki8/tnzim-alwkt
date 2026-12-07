@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hayati-planner-v17';
+const CACHE_NAME = 'hayati-planner-v18';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './enhancements.js', './enhancements-v2.js', './enhancements-v3.js'];
 
 self.addEventListener('install', event => {
