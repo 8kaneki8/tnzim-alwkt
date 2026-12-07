@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check enhancements.js
           node --check enhancements-v2.js
+          node --check enhancements-v3.js
           node --check sw.js
 
       - name: Configure GitHub Pages
