@@ -27,6 +27,7 @@ jobs:
       - name: Validate JavaScript
         run: |
           node --check enhancements.js
+          node --check enhancements-v2.js
           node --check sw.js
 
       - name: Configure GitHub Pages
