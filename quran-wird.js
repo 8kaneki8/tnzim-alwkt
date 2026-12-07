@@ -23,7 +23,7 @@ function ensureTask(){
  let t=db.tasks.find(x=>x.quranWirdPlanId===p.id&&x.quranWirdDate===todayDate);
  if(!t&&!done){
   const r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
-  t={id:sid(),title:p.taskTitle||'الورد القرآني اليومي',date:todayDate,time:'',durationMinutes:20,category:'القرآن',priority:'مهمة',status:'todo',notes:'الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText,quranWirdPlanId:p.id,quranWirdDate:todayDate,quranWirdStartPage:r.start,quranWirdEndPage:r.end};
+  t={id:sid(),title:p.taskTitle||'الورد القرآني اليومي',date:todayDate,time:'',durationMinutes:20,useFocusSessions:false,focusMinutes:20,breakMinutes:0,sessionCount:1,category:'القرآن',priority:'مهمة',status:'todo',notes:'الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText,quranWirdPlanId:p.id,quranWirdDate:todayDate,quranWirdStartPage:r.start,quranWirdEndPage:r.end};
   db.tasks.push(t);save();
  }
  if(t)p.todayTaskId=t.id;
@@ -52,8 +52,9 @@ window.hayatiOpenWirdSetup=function(){
 window.hayatiSaveWirdSetup=function(e){
  e.preventDefault();const f=new FormData(e.target),pages=Math.max(1,Math.min(20,Math.floor(Number(f.get('pagesPerDay'))||2))),start=Math.max(1,Math.min(604,Math.floor(Number(f.get('startPage'))||1))),title=String(f.get('taskTitle')||'الورد القرآني اليومي').trim()||'الورد القرآني اليومي';
  let p=plan();
- if(p&&Number(p.startPage)!==start&&!confirm('تغيير صفحة البداية سيعيد الخطة إلى البداية الجديدة ويمسح سجل تقدم هذه الخطة فقط. هل تريد المتابعة؟'))return;
- if(!p||Number(p.startPage)!==start){p={id:sid(),startPage:start,currentPage:start,history:[],createdAt:Date.now(),active:true};db.quranWirdPlan=p}
+ const resetPlan=!p||Number(p.startPage)!==start||Number(p.currentPage)>604;
+ if(p&&resetPlan&&!confirm('إعادة بدء الخطة ستعيد صفحة البداية وتمسح سجل تقدم هذه الخطة فقط. هل تريد المتابعة؟'))return;
+ if(resetPlan){p={id:sid(),startPage:start,currentPage:start,history:[],createdAt:Date.now(),active:true};db.quranWirdPlan=p}
  p.pagesPerDay=pages;p.taskTitle=title;p.active=true;
  const t=db.tasks.find(x=>x.quranWirdPlanId===p.id&&x.quranWirdDate===today());
  if(t){t.title=title;const r=pageRange(Number(p.currentPage)||start,pages);t.quranWirdStartPage=r.start;t.quranWirdEndPage=r.end;t.notes='الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText}
@@ -62,10 +63,11 @@ window.hayatiSaveWirdSetup=function(e){
 window.hayatiCompleteWird=function(taskId){
  const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;
  p.history=p.history||[];const date=today();if(p.history.some(h=>h.date===date)){toast('تم تسجيل ورد اليوم بالفعل');return}
- const t=taskId?db.tasks.find(x=>x.id===taskId):ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
+ const t=taskId?db.tasks.find(x=>String(x.id)===String(taskId)):ensureTask(),r=t&&t.quranWirdStartPage?pageRange(Number(t.quranWirdStartPage),Math.max(1,Number(t.quranWirdEndPage)-Number(t.quranWirdStartPage)+1)):pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),date=t?.quranWirdDate||today();
+ if(p.history.some(h=>h.date===date)){toast('تم تسجيل ورد هذا اليوم بالفعل');return}
  if(t){t.status='done';t.completedAt=Date.now()}
  p.history.push({date,startPage:r.start,endPage:r.end,taskId:t?.id||null,completedAt:Date.now()});
- p.currentPage=r.end+1;p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
+ p.currentPage=Math.max(Number(p.currentPage)||1,r.end+1);p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
 };
 function undoWird(task){
  const p=plan();if(!p||!confirm('إلغاء تسجيل إتمام الورد؟ سيعود نفس مقدار الصفحات ليكون هو الورد الحالي.'))return;
@@ -81,6 +83,10 @@ if(typeof baseToggle==='function')window.toggleTask=function(id){
  }
  return baseToggle(id);
 };
+function syncTimerCompletion(){const t=db.timer;if(!t||t.status!=='complete')return;const job=db.tasks.find(x=>String(x.id)===String(t.taskId));if(job?.quranWirdPlanId&&plan()?.id===job.quranWirdPlanId&&!(plan().history||[]).some(h=>String(h.taskId)===String(job.id)))window.hayatiCompleteWird(job.id)}
+let timerCheck=null;
+function init(){if(!timerCheck)timerCheck=setInterval(syncTimerCompletion,1000);syncTimerCompletion()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 const baseQuran=window.quran;
 if(typeof baseQuran==='function')window.quran=function(){const panel=renderPanel();return panel+baseQuran()};
 })();
