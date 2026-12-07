@@ -62,9 +62,11 @@ window.hayatiSaveWirdSetup=function(e){
 };
 window.hayatiCompleteWird=function(taskId){
  const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;
- p.history=p.history||[];const date=today();if(p.history.some(h=>h.date===date)){toast('تم تسجيل ورد اليوم بالفعل');return}
- const t=taskId?db.tasks.find(x=>String(x.id)===String(taskId)):ensureTask(),r=t&&t.quranWirdStartPage?pageRange(Number(t.quranWirdStartPage),Math.max(1,Number(t.quranWirdEndPage)-Number(t.quranWirdStartPage)+1)):pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),date=t?.quranWirdDate||today();
+ p.history=p.history||[];
+ const t=taskId?db.tasks.find(x=>String(x.id)===String(taskId)):ensureTask();
+ const date=t?.quranWirdDate||today();
  if(p.history.some(h=>h.date===date)){toast('تم تسجيل ورد هذا اليوم بالفعل');return}
+ const r=t&&t.quranWirdStartPage?pageRange(Number(t.quranWirdStartPage),Math.max(1,Number(t.quranWirdEndPage)-Number(t.quranWirdStartPage)+1)):pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
  if(t){t.status='done';t.completedAt=Date.now()}
  p.history.push({date,startPage:r.start,endPage:r.end,taskId:t?.id||null,completedAt:Date.now()});
  p.currentPage=Math.max(Number(p.currentPage)||1,r.end+1);p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
