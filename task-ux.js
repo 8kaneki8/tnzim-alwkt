@@ -13,9 +13,24 @@ window.hayatiNormalizeRecurringTasks=function(){
  db.recurringTasks=Array.isArray(db.recurringTasks)?db.recurringTasks:[];
  const groups=new Map();
  db.tasks.forEach(t=>{if(!t.recurringId||!t.date)return;const k=String(t.recurringId)+'@'+String(t.date);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
+ const cutoff=addDays(day(),30);
+ const duplicates=[...groups.values()].filter(list=>list.length>1);
+ const pruneCandidates=db.tasks.filter(t=>{
+  if(!t.recurringId||!t.date||t.date<=cutoff||t.status!=='todo'||t.completedAt||t.favorite)return false;
+  const r=db.recurringTasks.find(x=>String(x.id)===String(t.recurringId));
+  return !!r&&sameTemplateOccurrence(t,r);
+ });
+ if(!duplicates.length&&!pruneCandidates.length)return {merged:0,pruned:0};
+ // Keep a recoverable snapshot before touching any historical task record.
+ const backupKey='lifeos_ar_backup_before_recurring_cleanup_v1';
+ try{
+  if(!localStorage.getItem(backupKey))localStorage.setItem(backupKey,JSON.stringify(db));
+ }catch(e){
+  if(typeof toast==='function')toast('لم يتم تنظيف المهام لأن النسخة الاحتياطية لم تُحفظ. حرّر مساحة في المتصفح ثم أعد المحاولة.');
+  return {merged:0,pruned:0,backupFailed:true};
+ }
  let merged=0;
- for(const list of groups.values()){
-  if(list.length<2)continue;
+ for(const list of duplicates){
   list.sort((a,b)=>completeness(b)-completeness(a));
   const keep=list[0];
   for(const dup of list.slice(1)){
@@ -26,9 +41,6 @@ window.hayatiNormalizeRecurringTasks=function(){
    db.tasks=db.tasks.filter(x=>x!==dup);merged++;
   }
  }
- // Remove only untouched, not-yet-due generated placeholders outside the rolling 30-day window.
- // Completed or edited occurrences are retained as user history.
- const cutoff=addDays(day(),30);
  const before=db.tasks.length;
  db.tasks=db.tasks.filter(t=>{
   if(!t.recurringId||!t.date||t.date<=cutoff||t.status!=='todo'||t.completedAt||t.favorite)return true;
@@ -36,8 +48,8 @@ window.hayatiNormalizeRecurringTasks=function(){
   return !r||!sameTemplateOccurrence(t,r);
  });
  const pruned=before-db.tasks.length;
- if(merged||pruned){if(typeof save==='function')save();if(typeof toast==='function')toast('تم تنظيم المهام المتكررة: إزالة '+merged+' تكرارًا ومعالجة '+pruned+' موعدًا مستقبليًا زائدًا')}
- return {merged,pruned};
+ if(merged||pruned){if(typeof save==='function')save();if(typeof toast==='function')toast('تم تنظيم المهام المتكررة: إزالة '+merged+' تكرارًا ومعالجة '+pruned+' موعدًا مستقبليًا زائدًا. توجد نسخة احتياطية محفوظة.')}
+ return {merged,pruned,backupSaved:true};
 };
 function startAt(t){
  if(!t?.date)return null;
