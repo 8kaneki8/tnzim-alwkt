@@ -44,7 +44,7 @@ function blocksFor(date){
  return out.filter(x=>x.end>x.start).sort((a,b)=>a.start-b.start||a.end-b.end);
 }
 function dayGaps(date){
- const start=parseTime(db.settings.smartPlannerStart)||360;
+ const parsedStart=parseTime(db.settings.smartPlannerStart);const start=parsedStart===null?360:parsedStart;
  const endRaw=String(db.settings.smartPlannerEnd||'24:00');
  const end=endRaw==='24:00'?1440:parseTime(endRaw);
  if(end===null||end<=start)return [];
@@ -66,7 +66,7 @@ function priorityScore(t){
 function suggest(date){
  ensure();
  const tasks=(db.tasks||[]).filter(t=>t.date===date&&!t.time&&!['done','cancel','missed'].includes(t.status));
- tasks.sort((a,b)=>priorityScore(a)-priorityScore(b)||(Number(a.dueAt||a.deadline||Infinity)-Number(b.dueAt||b.deadline||Infinity))||String(a.title).localeCompare(String(b.title),'ar'));
+ tasks.sort((a,b)=>priorityScore(a)-priorityScore(b)||String(a.dueDate||a.deadlineDate||'9999-12-31').localeCompare(String(b.dueDate||b.deadlineDate||'9999-12-31'))||String(a.title).localeCompare(String(b.title),'ar'));
  let gaps=dayGaps(date).map(g=>({...g})),out=[],notFit=[];
  tasks.forEach(t=>{
   const need=taskDuration(t),idx=gaps.findIndex(g=>g.end-g.start>=need);
@@ -127,7 +127,7 @@ function timeAuditPage(){
  const manualMinutes=entries.reduce((n,x)=>n+Math.max(0,Number(x.durationMs)||0)/60000,0);
  const byCat={};entries.forEach(x=>byCat[x.category||'غير مصنف']=(byCat[x.category||'غير مصنف']||0)+Math.max(0,Number(x.durationMs)||0)/60000);
  sessions.forEach(x=>{const t=(db.tasks||[]).find(y=>String(y.id)===String(x.taskId));const c=t?.category||'تركيز';byCat[c]=(byCat[c]||0)+Math.max(0,Number(x.minutes)||0)});
- const planned=(db.tasks||[]).filter(t=>t.date===date&&t.status!=='cancel').reduce((n,t)=>n+Math.max(0,Number(t.durationMinutes)||0),0);
+ const planned=(db.tasks||[]).filter(t=>t.date===date&&t.status!=='cancel').reduce((n,t)=>n+Math.max(0,Number(t.durationMinutes)||0),0);\n const recordedRanges=entries.filter(x=>Number(x.startAt)>0&&Number(x.endAt)>Number(x.startAt)).map(x=>[Number(x.startAt),Number(x.endAt)]).sort((a,b)=>a[0]-b[0]);let untrackedMs=0;const dayStart=new Date(date+'T06:00:00').getTime(),dayEnd=new Date(date+'T23:59:59').getTime();let cursor=dayStart;recordedRanges.forEach(r=>{const s=Math.max(dayStart,r[0]),e=Math.min(dayEnd,r[1]);if(s>cursor)untrackedMs+=s-cursor;cursor=Math.max(cursor,e)});if(cursor<dayEnd)untrackedMs+=dayEnd-cursor;
  const active=db.activeTimeEntry;
  const activeCard=active?'<div class="hp-active"><div><span class="hp-tag">'+(active.status==='paused'?'متوقف مؤقتًا':'تسجيل جارٍ')+'</span><h3>'+esc(active.title)+'</h3><p>'+(active.category?esc(active.category)+' · ':'')+(active.taskId?'مرتبط بمهمة':'نشاط مستقل')+'</p><b id="hpRunningClock">'+fmtDuration(elapsed(active))+'</b></div><div class="hp-actions">'+(active.status==='paused'?'<button class="btn" onclick="hayatiResumeTime()">استكمال</button>':'<button class="btn secondary" onclick="hayatiPauseTime()">إيقاف مؤقت</button>')+'<button class="btn" onclick="hayatiStopTime()">إنهاء وتسجيل</button></div></div>':'';
  const taskOptions=(db.tasks||[]).filter(t=>t.date===date&&!['done','cancel','missed'].includes(t.status)).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('');
@@ -173,7 +173,7 @@ window.hayatiAddManualTime=function(e){
  saveData();render();notify('تمت إضافة النشاط إلى سجل الوقت.');
 };
 window.hayatiDeleteTimeEntry=function(id){const i=db.timeEntries.findIndex(x=>String(x.id)===String(id));if(i<0)return;if(!confirm('حذف سجل الوقت هذا؟'))return;db.timeEntries.splice(i,1);saveData();render()};
-function styles(){
+window.hayatiSmartPlannerTest={suggest,dayGaps,blocksFor,taskDuration,parseTime};\nfunction styles(){
  if($('#hayati-smart-planner-style'))return;
  const st=document.createElement('style');st.id='hayati-smart-planner-style';
  st.textContent='.hp-page{display:grid;gap:16px}.hp-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}.hp-page-head h1{font-size:clamp(23px,3vw,30px);margin:5px 0}.hp-page-head p,.hp-panel p{color:var(--muted);line-height:1.8;margin:4px 0}.hp-eyebrow{font-size:10px;letter-spacing:.1em;color:var(--blue);font-weight:800}.hp-date{display:grid;gap:5px;min-width:170px}.hp-date input,.hp-settings input,.hp-settings select,.hp-track-form input,.hp-track-form select{padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;min-width:0}.hp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.hp-stats .card{display:grid;gap:5px;padding:15px}.hp-stats small,.hp-suggestion small{color:var(--muted)}.hp-stats b{font-size:22px}.hp-panel{padding:18px}.hp-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hp-heading h3,.hp-panel h3{margin:0 0 6px}.hp-tag{font-size:11px;border-radius:20px;padding:5px 9px;background:var(--pale);color:var(--blue)}.hp-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.hp-settings label,.hp-track-form label{display:grid;gap:6px;font-size:12px;color:var(--muted)}.hp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hp-timeline{display:grid;gap:0;margin-top:14px}.hp-time-row{display:grid;grid-template-columns:115px 14px minmax(0,1fr);gap:10px;align-items:stretch;min-height:62px}.hp-time-label{font-size:12px;color:var(--muted);padding:10px 0}.hp-time-mark{position:relative;border-right:2px solid var(--line)}.hp-time-mark:before{content:\"\";position:absolute;right:-6px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--blue)}.is-free .hp-time-mark:before{background:#16a34a}.hp-time-content{padding:8px 12px;margin:3px 0;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;gap:3px}.is-free .hp-time-content{background:color-mix(in srgb,#16a34a 7%,var(--surface));border-color:color-mix(in srgb,#16a34a 25%,var(--line))}.hp-time-content small{color:var(--muted)}.hp-now-line{padding:8px;color:var(--blue);font-size:12px}.hp-suggestion{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.hp-suggestion:last-child{border-bottom:0}.hp-suggestion>div{min-width:0;display:grid;gap:4px}.hp-suggestion p{font-size:12px;margin:0}.hp-empty{padding:18px;color:var(--muted);text-align:center}.hp-active{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px;border:1px solid #93c5fd;border-radius:16px;background:var(--pale)}.hp-active h3{margin:8px 0}.hp-active>b,.hp-active b{font-size:23px;font-variant-numeric:tabular-nums}.hp-track-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-top:12px}.hp-track-form button{min-height:44px}@media(max-width:700px){.hp-stats{grid-template-columns:1fr 1fr}.hp-settings,.hp-track-form{grid-template-columns:1fr}.hp-time-row{grid-template-columns:92px 12px minmax(0,1fr);gap:7px}.hp-panel{padding:14px}.hp-suggestion{align-items:flex-start;flex-wrap:wrap}}';
