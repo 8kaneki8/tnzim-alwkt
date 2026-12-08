@@ -1,6 +1,8 @@
 /* HAYATI v2 — progressive enhancement layer */
 (function(){
 'use strict';
+/* A previous adhkar focus session must never hide the app shell on startup. */
+document.body.classList.remove('adhkar-focus-mode');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const navItems=[['dashboard','⌂','الرئيسية'],['planner','◷','جدول اليوم'],['tasks','☑','كل المهام'],['calendar','▦','التقويم'],['analytics','▥','التقارير والإنجازات'],['personal','♡','المتابعة الشخصية'],['quran','۞','القرآن والحفظ'],['adhkar','☾','الأذكار'],['settings','⚙','الإعدادات']];
@@ -21,6 +23,7 @@ window.go=function(p,fromPop){
 window.addEventListener('popstate',()=>{const p=(location.hash||'').slice(1);if(titles[p]||['focus','routine','achievements','weekly','daily','habits','goals','worship','quran','review'].includes(p))window.go(p,true)});
 rebuildNav();
 /* Always open the app on the dashboard; in-app navigation remains hash-aware. */
+ document.body.classList.remove('adhkar-focus-mode');
  page='dashboard';
  try{history.replaceState({page:'dashboard'},'','#dashboard')}catch{}
 function favorites(){return db.tasks.filter(t=>t.favorite===true&&t.status!=='cancel')}
