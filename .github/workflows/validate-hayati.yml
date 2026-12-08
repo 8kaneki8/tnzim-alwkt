@@ -35,3 +35,45 @@ jobs:
           JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
           console.log('Manifest JSON OK');
           NODE
+
+      - name: Test smart planner scheduling and time boundaries
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const assert = require('node:assert/strict');
+          const sandbox = {
+            window: {},
+            document: { readyState: 'complete', querySelector: () => null, createElement: () => ({}), head: { appendChild() {} } },
+            db: { settings: { smartPlannerStart: '06:00', smartPlannerEnd: '24:00', smartPlannerBuffer: 10 }, tasks: [], activities: [], timeEntries: [], focusSessions: [] },
+            today: () => '2026-12-08',
+            save() {},
+            setInterval: () => 1,
+            console,
+            Date, Math, Intl
+          };
+          vm.createContext(sandbox);
+          vm.runInContext(fs.readFileSync('smart-planner.js', 'utf8'), sandbox);
+          const api = sandbox.window.hayatiSmartPlannerTest;
+          assert.ok(api, 'Smart planner test API is available');
+          assert.equal(api.parseTime('09:30'), 570);
+          assert.equal(api.parseTime('24:00'), null);
+          assert.equal(api.parseTime('12:60'), null);
+          assert.equal(api.taskDuration({ durationMinutes: 60, useFocusSessions: true, focusMinutes: 30, breakMinutes: 5 }), 65);
+          sandbox.db.tasks = [
+            { id: 'fixed', title: 'موعد ثابت', date: '2026-12-08', time: '08:00', durationMinutes: 60, status: 'todo' },
+            { id: 'free-1', title: 'مهمة عالية', date: '2026-12-08', time: '', durationMinutes: 90, priority: 'عالية', status: 'todo' },
+            { id: 'free-2', title: 'مهمة ثانية', date: '2026-12-08', time: '', durationMinutes: 60, priority: 'عادية', status: 'todo' }
+          ];
+          sandbox.db.activities = [{ id: 'a1', title: 'التزام', date: '2026-12-08', time: '10:00', end: '11:00' }];
+          const result = api.suggest('2026-12-08');
+          assert.equal(result.out.length, 2, 'Both tasks fit around fixed commitments');
+          assert.equal(result.out[0].start, 360, 'Highest priority task gets the first available slot');
+          for (const item of result.out) {
+            assert.ok(!((item.start < 540 && item.end > 480) || (item.start < 660 && item.end > 600)), 'Suggestion must not overlap fixed commitments');
+          }
+          const midnight = api.dayGaps('2026-12-09');
+          sandbox.db.settings.smartPlannerStart = '00:00';
+          assert.equal(api.dayGaps('2026-12-09')[0].start, 0, 'Midnight start must remain valid');
+          console.log('Smart planner scheduling tests passed');
+          NODE
