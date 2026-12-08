@@ -261,7 +261,7 @@ using (id=auth.uid() or public.hayati_is_admin());
 drop policy if exists hayati_profiles_update_self on public.profiles;
 create policy hayati_profiles_update_self on public.profiles for update to authenticated
 using (id=auth.uid())
-with check (id=auth.uid() and role=(select p.role from public.profiles p where p.id=auth.uid()) and account_status=(select p.account_status from public.profiles p where p.id=auth.uid()));
+with check (id=auth.uid());
 drop policy if exists hayati_audit_read_admin on public.hayati_admin_audit_logs;
 create policy hayati_audit_read_admin on public.hayati_admin_audit_logs for select to authenticated
 using (public.hayati_is_admin());
