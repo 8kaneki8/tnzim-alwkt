@@ -230,7 +230,13 @@ begin
     'owners',count(*) filter(where role in ('owner','super_admin')),
     'admins',count(*) filter(where role='admin'),
     'moderators',count(*) filter(where role='moderator'),
-    'users',count(*) filter(where role='user')
+    'users',count(*) filter(where role='user'),
+    'country_distribution',(select coalesce(jsonb_agg(jsonb_build_object('country',country,'count',n) order by n desc),'[]'::jsonb)
+      from (select coalesce(nullif(country,''),'غير محدد') country,count(*) n from public.profiles group by 1 order by 2 desc limit 8) c),
+    'signups_last_14_days',(select coalesce(jsonb_agg(jsonb_build_object('date',to_char(current_date-g.i,'YYYY-MM-DD'),'count',coalesce(s.n,0)) order by g.i desc),'[]'::jsonb)
+      from generate_series(0,13) g(i)
+      left join (select created_at::date d,count(*) n from public.profiles where created_at>=current_date-13 group by 1) s
+        on s.d=current_date-g.i)
   ) into v from public.profiles;
   return v;
 end;
