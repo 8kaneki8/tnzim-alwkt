@@ -298,16 +298,29 @@ $$;
 
 alter table public.profiles enable row level security;
 alter table public.hayati_admin_audit_logs enable row level security;
-drop policy if exists hayati_profiles_read_self_or_admin on public.profiles;
+alter table public.user_data enable row level security;
+
+-- Replace legacy policies on these account tables with the explicit ownership rules below.
+do $$
+declare p record;
+begin
+  for p in select policyname,tablename from pg_policies
+    where schemaname='public' and tablename in ('profiles','hayati_admin_audit_logs','user_data')
+  loop
+    execute format('drop policy %I on public.%I',p.policyname,p.tablename);
+  end loop;
+end $$;
+
 create policy hayati_profiles_read_self_or_admin on public.profiles for select to authenticated
 using (id=auth.uid() or public.hayati_is_admin());
-drop policy if exists hayati_profiles_update_self on public.profiles;
 create policy hayati_profiles_update_self on public.profiles for update to authenticated
-using (id=auth.uid())
-with check (id=auth.uid());
-drop policy if exists hayati_audit_read_admin on public.hayati_admin_audit_logs;
+using (id=auth.uid()) with check (id=auth.uid());
 create policy hayati_audit_read_admin on public.hayati_admin_audit_logs for select to authenticated
 using (public.hayati_is_admin());
+create policy hayati_user_data_own on public.user_data for all to authenticated
+using (user_id=auth.uid()) with check (user_id=auth.uid());
+create policy hayati_user_data_active_account on public.user_data as restrictive for all to authenticated
+using (public.hayati_is_active_user()) with check (public.hayati_is_active_user());
 
 revoke all on public.hayati_admin_audit_logs from anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -316,6 +329,7 @@ revoke update on public.profiles from anon, authenticated;
 revoke update(id,email,role,account_status,profile_completed,created_at,updated_at,last_login_at) on public.profiles from anon, authenticated;
 grant update(username,display_name,age,country,city,timezone,avatar_url) on public.profiles to authenticated;
 grant select on public.hayati_admin_audit_logs to authenticated;
+grant select,insert,update,delete on public.user_data to authenticated;
 
 grant execute on function public.hayati_is_owner() to authenticated;
 grant execute on function public.hayati_is_admin() to authenticated;
