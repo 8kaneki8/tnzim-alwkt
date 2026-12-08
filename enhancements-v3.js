@@ -7,10 +7,10 @@ const DAY=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()
 const getTask=id=>{const exact=db.tasks.find(t=>t.id===id);if(exact)return exact;const matches=db.tasks.filter(t=>String(t.id)===String(id));return matches.length===1?matches[0]:null};
 let lastAlertKey='',lastCompletedTimer='',audio=null,barTick=null,observer=null;
 function setup(){db.settings=db.settings||{};if(db.settings.smartBarEnabled===undefined)db.settings.smartBarEnabled=true;if(db.settings.smartBarSound===undefined)db.settings.smartBarSound=true;if(db.settings.smartBarNotifications===undefined)db.settings.smartBarNotifications=false;if(db.settings.smartBarAutoNext===undefined)db.settings.smartBarAutoNext=false;if(db.settings.smartBarLeadMinutes===undefined)db.settings.smartBarLeadMinutes=0;db.timer=db.timer||null}
-function taskTime(t){if(!t)return '';let value=String(t.time||'');if(t.recurringId&&t.date){const previous=db.tasks.filter(x=>String(x.recurringId)===String(t.recurringId)&&x.date<t.date&&x.status==='done'&&/^\d{1,2}:\d{2}$/.test(String(x.time||''))).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];if(previous&&previous.time!==value)value=previous.time}return value}
+function taskTime(t){return t?String(t.time||''):''}
 function timeValue(t){const value=taskTime(t);if(!value||!/^\d{1,2}:\d{2}$/.test(value))return null;const p=value.split(':').map(Number),parts=String(t.date||DAY()).split('-').map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;const [year,month,day]=parts;if(p[0]>23||p[1]>59)return null;return new Date(year,month-1,day,p[0],p[1],0,0).getTime()}
 function eligible(){return db.tasks.filter(t=>t.status!=='done'&&t.status!=='cancel'&&t.status!=='missed'&&timeValue(t)!==null).sort((a,b)=>timeValue(a)-timeValue(b))}
-function nextTask(){const now=Date.now(),a=eligible();return a.find(t=>timeValue(t)>=now)||a.find(t=>(t.date||'')===DAY())||null}
+function nextTask(){const now=Date.now();return eligible().filter(t=>timeValue(t)>=now).sort((a,b)=>timeValue(a)-timeValue(b))[0]||null}
 function activeTimer(){const t=db.timer;return t&&t.status!=='complete'&&getTask(t.taskId)?t:null}
 function remaining(t){return !t?0:Math.max(0,t.status==='running'&&t.deadline?Number(t.deadline)-Date.now():Number(t.pausedRemainingMs)||0)}
 function clock(ms){const n=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
