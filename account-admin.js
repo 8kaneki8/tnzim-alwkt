@@ -3,7 +3,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let currentProfile=null,adminTab='overview',adminQuery='',adminRole='',adminStatus='',adminOffset=0;
+let currentProfile=null,profilePromptedFor=null,adminTab='overview',adminQuery='',adminRole='',adminStatus='',adminOffset=0;
 const rpc=async(name,args={})=>{const a=window.HayatiAuth;if(!a?.client)throw new Error('اتصال الحساب غير جاهز');const {data,error}=await a.client.rpc(name,args);if(error)throw error;return data};
 function toastMsg(s){if(typeof toast==='function')toast(s);else alert(s)}
 function modal(html){const root=$('#modalRoot');if(root)root.innerHTML='<div class="modal-wrap" id="hayatiAccountModal"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>'}
@@ -36,7 +36,7 @@ function onProfile(e){
  if(['banned','suspended'].includes(p.account_status)){
   modal('<h3>الحساب غير متاح</h3><p class="muted">حالة الحساب: '+(p.account_status==='banned'?'محظور':'معلّق')+'. تواصل مع إدارة الموقع إذا كنت تعتقد أن هذا خطأ.</p><button class="btn" onclick="hayatiProfileSignOut()">تسجيل الخروج</button>');return;
  }
- if(p.profile_completed!==true)openProfile();
+ if(p.profile_completed!==true&&profilePromptedFor!==p.id){profilePromptedFor=p.id;openProfile()}
  if(location.hash==='#owner')renderAdmin();
 }
 window.addEventListener('hayati:profile',onProfile);
