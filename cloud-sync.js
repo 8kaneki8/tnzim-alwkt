@@ -52,7 +52,7 @@ async function loadProfile(){
   profile=data||{id:user.id,email:user.email,role:'user',account_status:'active',profile_completed:false};
   window.HayatiAuthProfile=profile;
   document.dispatchEvent(new CustomEvent('hayati:profile',{detail:{profile,user}}));
-  if(profile.role==='admin'||profile.role==='owner')document.dispatchEvent(new CustomEvent('hayati:admin',{detail:{role:profile.role}}));
+  if(profile.role==='admin'||profile.role==='owner'||profile.role==='super_admin')document.dispatchEvent(new CustomEvent('hayati:admin',{detail:{role:profile.role}}));
  }catch(e){
   console.error('Hayati profile load failed:',errorText(e));
   profile={id:user.id,email:user.email,role:'user',account_status:'active',profile_completed:false};
