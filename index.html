@@ -38,7 +38,7 @@ function load(){
  try{
   const saved=JSON.parse(localStorage.getItem(STORE)||'{}');
   const data={...defaults,...(saved&&typeof saved==='object'?saved:{})};
-  for(const key of ['tasks','recurringTasks','activities','habits','goals','worship','quran','reflections','extra','reviews','focusSessions','timeEntries'])data[key]=Array.isArray(data[key])?data[key]:[];
+  for(const key of ['tasks','recurringTasks','activities','habits','goals','worship','quran','reflections','extra','reviews','focusSessions','timeEntries'])data[key]=Array.isArray(data[key])?data[key].filter(item=>item&&typeof item==='object'&&!Array.isArray(item)):[];
   data.settings={...defaults.settings,...(data.settings&&typeof data.settings==='object'?data.settings:{})};
   data.rewards=data.rewards&&typeof data.rewards==='object'?data.rewards:{};
   return data;
@@ -73,7 +73,8 @@ function render(){
   const draw=pages[page]||pages.dashboard;v.innerHTML=draw();
  }catch(error){
   console.error('[Hayati] تعذر عرض الصفحة '+page+':',error);
-  v.innerHTML='<section class="card" role="alert" style="margin:24px auto;max-width:760px;text-align:center"><h2>تعذر عرض محتوى الصفحة</h2><p class="muted">لم يتم حذف بياناتك. حدّث الصفحة، وإذا استمرت المشكلة افتح أدوات المطور وأرسل رسالة الخطأ للدعم.</p><button class="btn" onclick="go(\'dashboard\')">إعادة فتح لوحة التحكم</button></section>';
+  const detail=String(error?.name||'Error')+': '+String(error?.message||error);
+  v.innerHTML='<section class="card" role="alert" style="margin:24px auto;max-width:760px;text-align:center"><h2>تعذر عرض محتوى الصفحة</h2><p class="muted">لم يتم حذف بياناتك. تفاصيل الخطأ للمساعدة في إصلاحه:</p><pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;background:var(--surface-2);padding:12px;border-radius:10px;font-size:12px">'+esc(detail)+'</pre><button class="btn" onclick="go(\'dashboard\')">إعادة فتح لوحة التحكم</button></section>';
  }
 }
 function dashboard(){ensureRecurringTasks();const ts=dayTasks(today()),done=ts.filter(x=>x.status==='done').length,planned=ts.length,extra=db.extra.filter(x=>x.date===today()),acts=db.activities.filter(x=>x.date===today()),hab=db.habits.filter(x=>x.active!==false),w=db.worship.filter(x=>x.date===today()&&x.done),pct=planned?Math.round(done/planned*100):0,reward=rewardState(),remaining=reward.reward?.endsAt?Math.max(0,Math.ceil((reward.reward.endsAt-Date.now())/60000)):0;
