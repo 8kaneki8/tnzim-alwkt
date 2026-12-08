@@ -120,7 +120,7 @@ where p.id=u.id and lower(coalesce(u.email,''))='mohmedayman7521@gmail.com'
 
 create or replace function public.hayati_claim_owner()
 returns boolean language plpgsql security definer set search_path = public, auth
-as $
+as $$
 declare v_email text; v_verified boolean;
 begin
   if auth.uid() is null then return false; end if;
@@ -136,7 +136,7 @@ begin
   values(auth.uid(),'owner_claimed',jsonb_build_object('method','verified_auth_email'));
   return true;
 end;
-$;
+$$;
 
 create or replace function public.hayati_complete_profile(
   p_username text,
@@ -194,12 +194,12 @@ create unique index if not exists user_data_user_id_unique on public.user_data(u
 
 create or replace function public.hayati_is_active_user()
 returns boolean language sql stable security definer set search_path = public, auth
-as $
+as $$
   select exists(select 1 from public.profiles p where p.id=auth.uid() and p.account_status='active');
-$;
+$$;
 
 alter table public.user_data enable row level security;
-do $
+do $$
 begin
   if not exists(select 1 from pg_policies where schemaname='public' and tablename='user_data' and policyname='hayati_user_data_own') then
     create policy hayati_user_data_own on public.user_data for all to authenticated
@@ -209,7 +209,7 @@ begin
     create policy hayati_user_data_active_account on public.user_data as restrictive for all to authenticated
       using (public.hayati_is_active_user()) with check (public.hayati_is_active_user());
   end if;
-end $;
+end $$;
 grant select,insert,update,delete on public.user_data to authenticated;
 grant execute on function public.hayati_is_active_user() to authenticated;
 
