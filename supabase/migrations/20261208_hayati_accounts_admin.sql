@@ -34,6 +34,19 @@ alter table public.profiles add column if not exists created_at timestamptz not 
 alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 alter table public.profiles add column if not exists last_login_at timestamptz;
 
+do $
+declare c record;
+begin
+  for c in select conname from pg_constraint
+    where conrelid='public.profiles'::regclass and contype='c'
+      and pg_get_constraintdef(oid) ilike '%role%'
+  loop
+    execute format('alter table public.profiles drop constraint %I',c.conname);
+  end loop;
+end $;
+alter table public.profiles add constraint hayati_profiles_role_check
+  check (role in ('owner','admin','moderator','user','super_admin'));
+
 create unique index if not exists profiles_username_lower_unique
   on public.profiles (lower(username)) where username is not null and username <> '';
 create index if not exists profiles_role_status_idx on public.profiles(role, account_status);
@@ -52,13 +65,13 @@ create index if not exists hayati_audit_created_idx on public.hayati_admin_audit
 create or replace function public.hayati_is_owner()
 returns boolean language sql stable security definer set search_path = public, auth
 as $$
-  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role = 'owner' and p.account_status = 'active');
+  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','super_admin') and p.account_status = 'active');
 $$;
 
 create or replace function public.hayati_is_admin()
 returns boolean language sql stable security definer set search_path = public, auth
 as $$
-  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','admin') and p.account_status = 'active');
+  select exists(select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','super_admin','admin') and p.account_status = 'active');
 $$;
 
 create or replace function public.hayati_profile_on_signup()
@@ -177,7 +190,7 @@ begin
     'completed_profiles',count(*) filter(where profile_completed),
     'incomplete_profiles',count(*) filter(where not profile_completed),
     'new_7_days',count(*) filter(where created_at >= now()-interval '7 days'),
-    'owners',count(*) filter(where role='owner'),
+    'owners',count(*) filter(where role in ('owner','super_admin')),
     'admins',count(*) filter(where role='admin'),
     'moderators',count(*) filter(where role='moderator'),
     'users',count(*) filter(where role='user')
@@ -218,7 +231,7 @@ begin
   if p_role not in ('admin','moderator','user') then raise exception 'الدور غير صالح'; end if;
   select role into v_old from public.profiles where id=p_user_id for update;
   if not found then raise exception 'المستخدم غير موجود'; end if;
-  if v_old='owner' then raise exception 'لا يمكن تغيير صلاحية المالك'; end if;
+  if v_old in ('owner','super_admin') then raise exception 'لا يمكن تغيير صلاحية المالك'; end if;
   update public.profiles set role=p_role,updated_at=now() where id=p_user_id;
   insert into public.hayati_admin_audit_logs(actor_id,action,target_user_id,details)
   values(auth.uid(),'role_changed',p_user_id,jsonb_build_object('from',v_old,'to',p_role));
@@ -234,7 +247,7 @@ begin
   if p_status not in ('active','suspended','banned','pending') then raise exception 'الحالة غير صالحة'; end if;
   select role,account_status into v_role,v_old from public.profiles where id=p_user_id for update;
   if not found then raise exception 'المستخدم غير موجود'; end if;
-  if v_role='owner' then raise exception 'لا يمكن تغيير حالة المالك'; end if;
+  if v_role in ('owner','super_admin') then raise exception 'لا يمكن تغيير حالة المالك'; end if;
   if not public.hayati_is_owner() and v_role<>'user' then raise exception 'لا يمكن للمشرف تعديل حساب إداري'; end if;
   update public.profiles set account_status=p_status,updated_at=now() where id=p_user_id;
   insert into public.hayati_admin_audit_logs(actor_id,action,target_user_id,details)
