@@ -82,10 +82,17 @@ function injectCard(){
  host.innerHTML=cardHtml(nextTask());
 }
 window.hayatiStartNextTask=function(id){
- const t=db.tasks.find(x=>String(x.id)===String(id));if(!t)return;
- if(typeof window.hayatiStartTask==='function')window.hayatiStartTask(id);
- else if(typeof window.startRoutineTimer==='function')window.startRoutineTimer(id);
- else{t.status='doing';if(typeof save==='function')save();if(typeof render==='function')render()}
+ const exact=db.tasks.find(x=>x.id===id),matches=db.tasks.filter(x=>String(x.id)===String(id)),t=exact||(matches.length===1?matches[0]:null);
+ if(!t)return false;
+ if(typeof window.hayatiCanStartTask==='function'&&!window.hayatiCanStartTask(t.id))return false;
+ if(typeof window.hayatiStartTask==='function')return window.hayatiStartTask(t.id);
+ if(typeof window.startTaskTimer==='function')return window.startTaskTimer(t.id);
+ if(typeof window.startRoutineTimer==='function'){
+  const started=window.startRoutineTimer(t.id);
+  if(started&&db.timer&&String(db.timer.taskId)===String(t.id)&&typeof window.startTimer==='function')window.startTimer();
+  return !!started;
+ }
+ return false;
 };
 function tick(){const el=$('#hayatiNextTask .next-task-countdown');if(!el)return;const at=Number(el.dataset.nextAt);if(!at)return;el.textContent=countdown(at-Date.now())}
 const style=document.createElement('style');
