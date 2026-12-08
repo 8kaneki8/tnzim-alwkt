@@ -46,7 +46,7 @@ return '<div class="adhkar-wrap"><div class="adhkar-hero"><div style="font-size:
 window.setAdhkarMode=function(m){window.adhkarMode=m;window.adhkarIndex=0;render();};
 window.adhkarSelect=function(i){window.adhkarIndex=Math.max(0,Math.min(items(window.adhkarMode).length-1,i));render();};
 window.adhkarMove=function(d){window.adhkarIndex=Math.max(0,Math.min(items(window.adhkarMode).length-1,window.adhkarIndex+d));render();};
-window.adhkarTap=function(){const mode=window.adhkarMode,arr=items(mode),it=arr[window.adhkarIndex],s=state(mode),n=s.counts[it.id]||0;if(n>=it.target)return;s.counts[it.id]=n+1;if(s.counts[it.id]>=it.target){if(window.adhkarIndex<arr.length-1)window.adhkarIndex++;}save();render();};
+window.adhkarTap=function(){const mode=window.adhkarMode,arr=items(mode),it=arr[window.adhkarIndex],s=state(mode),n=s.counts[it.id]||0;if(n>=it.target)return;s.counts[it.id]=n+1;if(s.counts[it.id]>=it.target){save();render();if(typeof toast==='function')toast('اكتمل الذكر، أحسنت');const finishedIndex=window.adhkarIndex;setTimeout(()=>{if(window.adhkarIndex===finishedIndex&&window.adhkarMode===mode&&window.adhkarIndex<arr.length-1){window.adhkarIndex++;render();}},650);return;}save();render();};
 window.adhkarUndo=function(){const it=items(window.adhkarMode)[window.adhkarIndex],s=state(window.adhkarMode);s.counts[it.id]=Math.max(0,(s.counts[it.id]||0)-1);save();render();};
 window.adhkarReset=function(){const it=items(window.adhkarMode)[window.adhkarIndex];if(!confirm('إعادة عداد هذا الذكر إلى الصفر؟'))return;state(window.adhkarMode).counts[it.id]=0;save();render();};
 if(typeof navItems!=='undefined'&&!navItems.some(x=>x[0]==='adhkar'))navItems.splice(navItems.length-1,0,['adhkar','☾','الأذكار']);
