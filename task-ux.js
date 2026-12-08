@@ -9,7 +9,7 @@ function statusScore(t){return ({done:100,doing:80,missed:60,later:40,todo:20,ca
 function completeness(t){return statusScore(t)+(t.completedAt?30:0)+(t.notes?5:0)+(t.favorite?3:0)+((t.focusSessions||[]).length?10:0)+(t.actualStart?5:0)+(t.actualEnd?5:0)}
 function sameTemplateOccurrence(t,r){return t.title===r.title&&(t.time||'')===(r.time||'')&&(t.category||'')===(r.category||'')&&(t.priority||'')===(r.priority||'')&&(t.notes||'')===(r.notes||'')}
 window.hayatiNormalizeRecurringTasks=function(){
- if(!window.db||!Array.isArray(db.tasks))return {merged:0,pruned:0};
+ if(typeof db==='undefined'||!Array.isArray(db.tasks))return {merged:0,pruned:0};
  db.recurringTasks=Array.isArray(db.recurringTasks)?db.recurringTasks:[];
  const groups=new Map();
  db.tasks.forEach(t=>{if(!t.recurringId||!t.date)return;const k=String(t.recurringId)+'@'+String(t.date);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
@@ -65,7 +65,7 @@ function cardHtml(t){
  return '<div class="next-task-card"><div class="next-task-icon">'+(t.status==='doing'?'▶':'◷')+'</div><div class="next-task-main"><div class="next-task-label">'+label+'</div><div class="next-task-title">'+esc(t.title)+'</div><div class="next-task-meta">'+esc(t.date)+' · '+esc(t.time||'بدون وقت')+' · '+esc(t.durationMinutes||60)+' دقيقة · '+esc(t.category||'غير مصنف')+' · '+esc(t.priority||'عادية')+'</div><div class="next-task-countdown" data-next-at="'+(at||'')+'">'+remaining+'</div></div><button class="btn '+(t.status==='doing'?'secondary':'')+'" onclick="window.hayatiStartNextTask(\''+String(t.id).replace(/'/g,'')+'\')">'+(t.status==='doing'?'فتح المهمة':'▶ ابدأ')+'</button></div>';
 }
 function injectCard(){
- const v=$('#view');if(!v||!['dashboard','planner','tasks'].includes(window.page))return;
+ const v=$('#view');if(!v||!['dashboard','planner','tasks'].includes(typeof page==='undefined'?'':page))return;
  let host=$('#hayatiNextTask');if(!host){host=document.createElement('section');host.id='hayatiNextTask';v.prepend(host)}
  host.innerHTML=cardHtml(nextTask());
 }
