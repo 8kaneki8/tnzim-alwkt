@@ -2,7 +2,7 @@
 'use strict';
 const cfg=window.HAYATI_SUPABASE||{};
 const ready=()=>!!(window.supabase&&cfg.url&&cfg.publishableKey&&!/PASTE_|YOUR_/i.test(cfg.publishableKey));
-let client=null,user=null,profile=null,busy=false,recoveryMode=false;
+let client=null,user=null,profile=null,busy=false,recoveryMode=false,authInitialized=false;
 const $=s=>document.querySelector(s);
 function message(s){if(typeof toast==='function')toast(s);else alert(s)}
 function errorText(e){
@@ -66,7 +66,8 @@ window.HayatiAuth={
  get profile(){return profile},
  refreshProfile:loadProfile,
  signOut,
- get ready(){return !!client}
+ get ready(){return !!client},
+ get authInitialized(){return authInitialized}
 };
 function recoveryDialog(){
  recoveryMode=true;
@@ -156,13 +157,13 @@ function setup(){
  if(!ready()){const b=$('#hayatiLogin');if(b)b.title='إعداد Supabase غير مكتمل';return}
  client=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
  client.auth.onAuthStateChange((event,session)=>{
-  user=session?.user||null;refreshAccount();
+  user=session?.user||null;authInitialized=true;refreshAccount();if(!user)document.dispatchEvent(new CustomEvent('hayati:auth',{detail:{user:null}}));
   if(event==='PASSWORD_RECOVERY'){recoveryDialog();return}
   if(user)loadProfile();
  });
  client.auth.getSession().then(({data,error})=>{
   if(error)throw error;
-  user=data.session?.user||null;refreshAccount();if(user)loadProfile();
+  user=data.session?.user||null;authInitialized=true;refreshAccount();if(user)loadProfile();else document.dispatchEvent(new CustomEvent('hayati:auth',{detail:{user:null}}));
  }).catch(e=>message('تعذر استعادة جلسة الدخول: '+errorText(e)));
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
