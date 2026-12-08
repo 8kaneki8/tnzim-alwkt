@@ -24,15 +24,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate JavaScript
+      - name: Validate every JavaScript file
         run: |
-          node --check enhancements.js
-          node --check enhancements-v2.js
-          node --check enhancements-v3.js
-          node --check quran-wird-data.js
-          node --check quran-wird.js
-          node --check cloud-sync.js
-          node --check sw.js
+          set -e
+          for file in *.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1]).filter(code => code.trim());
+          if (!scripts.length) throw new Error('No inline application script found');
+          scripts.forEach((code, index) => { new Function(code); console.log('Inline script ' + (index + 1) + ' OK'); });
+          JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+          NODE
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
