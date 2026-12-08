@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hayati-planner-v59';
+const CACHE_NAME = 'hayati-planner-v60';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './enhancements.js', './enhancements-v2.js', './enhancements-v3.js', './quran-wird-data.js', './quran-wird.js', './supabase-config.js', './cloud-sync.js', './account-admin.js', './task-ux.js', './analytics-pro.js', './task-tools.js', './adhkar.js', './smart-planner.js'];
 
 self.addEventListener('install', event => {
@@ -21,7 +21,7 @@ async function injectEnhancements(response) {
   if (!response || !response.ok) return response;
   const html = await response.text();
   if (html.includes('enhancements.js')) return new Response(html, {status: response.status, statusText: response.statusText, headers: response.headers});
-  const updated = html.replace('</body>', '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=1"></script><script src="./cloud-sync.js?v=4"></script><script src="./enhancements.js?v=22"></script><script src="./enhancements-v2.js?v=13"></script><script src="./enhancements-v3.js?v=6"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=4"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=3"></script><script src="./analytics-pro.js?v=1"></script><script src="./task-tools.js?v=3"></script><script src="./adhkar.js?v=7"></script><script src="./smart-planner.js?v=1"></script></body>');
+  const updated = html.replace('</body>', '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=1"></script><script src="./cloud-sync.js?v=4"></script><script src="./enhancements.js?v=22"></script><script src="./enhancements-v2.js?v=13"></script><script src="./enhancements-v3.js?v=6"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=4"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=3"></script><script src="./analytics-pro.js?v=1"></script><script src="./task-tools.js?v=3"></script><script src="./adhkar.js?v=7"></script><script src="./smart-planner.js?v=2"></script></body>');
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('content-encoding');
