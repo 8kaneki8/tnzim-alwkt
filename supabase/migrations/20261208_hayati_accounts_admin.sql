@@ -34,7 +34,7 @@ alter table public.profiles add column if not exists created_at timestamptz not 
 alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 alter table public.profiles add column if not exists last_login_at timestamptz;
 
-do $
+do $$
 declare c record;
 begin
   for c in select conname from pg_constraint
@@ -43,7 +43,7 @@ begin
   loop
     execute format('alter table public.profiles drop constraint %I',c.conname);
   end loop;
-end $;
+end $$;
 alter table public.profiles add constraint hayati_profiles_role_check
   check (role in ('owner','admin','moderator','user','super_admin'));
 
