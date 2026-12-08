@@ -20,7 +20,9 @@ window.go=function(p,fromPop){
 };
 window.addEventListener('popstate',()=>{const p=(location.hash||'').slice(1);if(titles[p]||['focus','routine','achievements','weekly','daily','habits','goals','worship','quran','review'].includes(p))window.go(p,true)});
 rebuildNav();
-if(location.hash&&titles[location.hash.slice(1)])page=location.hash.slice(1);
+/* Always open the app on the dashboard; in-app navigation remains hash-aware. */
+ page='dashboard';
+ try{history.replaceState({page:'dashboard'},'','#dashboard')}catch{}
 function favorites(){return db.tasks.filter(t=>t.favorite===true&&t.status!=='cancel')}
 window.toggleFavoriteTask=function(id){const t=db.tasks.find(x=>x.id===id);if(!t)return;t.favorite=!t.favorite;save();render();toast(t.favorite?'أضيفت إلى المفضلة':'أزيلت من المفضلة')};
 function taskRows(list){
