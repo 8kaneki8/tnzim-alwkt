@@ -11,8 +11,8 @@ function sameTemplateOccurrence(t,r){return t.title===r.title&&(t.time||'')===(r
 window.hayatiNormalizeRecurringTasks=function(){
  if(typeof db==='undefined'||!Array.isArray(db.tasks))return {merged:0,pruned:0};
  db.recurringTasks=Array.isArray(db.recurringTasks)?db.recurringTasks:[];
- const groups=new Map();
- db.tasks.forEach(t=>{if(!t.recurringId||!t.date)return;const k=String(t.recurringId)+'@'+String(t.date);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
+ const groups=new Map();let keysAdded=0;
+ db.tasks.forEach(t=>{if(!t.recurringId||!t.date)return;const stableKey=String(t.recurringId)+'@'+String(t.date);if(t.occurrenceKey!==stableKey){t.occurrenceKey=stableKey;keysAdded++}const k=stableKey;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)});
  const cutoff=addDays(day(),30);
  const duplicates=[...groups.values()].filter(list=>list.length>1);
  const pruneCandidates=db.tasks.filter(t=>{
@@ -20,7 +20,7 @@ window.hayatiNormalizeRecurringTasks=function(){
   const r=db.recurringTasks.find(x=>String(x.id)===String(t.recurringId));
   return !!r&&sameTemplateOccurrence(t,r);
  });
- if(!duplicates.length&&!pruneCandidates.length)return {merged:0,pruned:0};
+ if(!duplicates.length&&!pruneCandidates.length){if(keysAdded&&typeof save==='function')save();return {merged:0,pruned:0,keysAdded}}
  // Keep a recoverable snapshot before touching any historical task record.
  const backupKey='lifeos_ar_backup_before_recurring_cleanup_v1';
  try{
@@ -49,7 +49,7 @@ window.hayatiNormalizeRecurringTasks=function(){
  });
  const pruned=before-db.tasks.length;
  if(merged||pruned){if(typeof save==='function')save();if(typeof toast==='function')toast('تم تنظيم المهام المتكررة: إزالة '+merged+' تكرارًا ومعالجة '+pruned+' موعدًا مستقبليًا زائدًا. توجد نسخة احتياطية محفوظة.')}
- return {merged,pruned,backupSaved:true};
+ return {merged,pruned,keysAdded,backupSaved:true};
 };
 function startAt(t){
  if(!t?.date)return null;
