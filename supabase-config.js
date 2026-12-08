@@ -2,5 +2,5 @@
    Never place a service_role or secret key in this file. */
 window.HAYATI_SUPABASE = {
   url: 'https://toqpqwjykcuwdqxvuzkw.supabase.co',
-  publishableKey: 'PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE'
+  publishableKey: 'sb_publishable_y63QiBWmdAOLTopEtoouzg_tmzeWCtI'
 };
