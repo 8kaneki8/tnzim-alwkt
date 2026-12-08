@@ -58,8 +58,8 @@ function recoveryDialog(){
   const a=$('#authNewPassword').value,b=$('#authConfirmPassword').value;
   if(a.length<6){setStatus('كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.');return}
   if(a!==b){setStatus('كلمتا المرور غير متطابقتين.');return}
-  await runAuth(async()=>{const r=await client.auth.updateUser({password:a});if(r.error)throw r.error;return r},'تم تحديث كلمة المرور بنجاح.');
-  if(!$('#authStatus')?.textContent.includes('تعذر')&&!$('#authStatus')?.textContent.includes('يجب')&&!$('#authStatus')?.textContent.includes('تتكون')&&!$('#authStatus')?.textContent.includes('متطابقتين')){recoveryMode=false;closeModal()}
+  const result=await runAuth(async()=>{const r=await client.auth.updateUser({password:a});if(r.error)throw r.error;return r});
+  if(result){recoveryMode=false;closeModal();message('تم تحديث كلمة المرور بنجاح.')} 
  };
 }
 async function runAuth(fn,successText){
