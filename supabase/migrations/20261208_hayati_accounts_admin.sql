@@ -112,24 +112,31 @@ from auth.users u
 on conflict (id) do update set email=excluded.email, updated_at=now();
 
 -- The owner bootstrap is only allowed for the verified mailbox represented by the JWT.
+update public.profiles p
+set role='owner', account_status='active', updated_at=now()
+from auth.users u
+where p.id=u.id and lower(coalesce(u.email,''))='mohmedayman7521@gmail.com'
+  and u.email_confirmed_at is not null;
+
 create or replace function public.hayati_claim_owner()
 returns boolean language plpgsql security definer set search_path = public, auth
-as $$
+as $
 declare v_email text; v_verified boolean;
 begin
-  v_email := lower(coalesce(auth.jwt()->>'email',''));
-  v_verified := lower(coalesce(auth.jwt()->>'email_verified','false')) = 'true';
-  if auth.uid() is null or v_email <> 'mohmedayman7521@gmail.com' or not v_verified then
+  if auth.uid() is null then return false; end if;
+  select lower(coalesce(u.email,'')),(u.email_confirmed_at is not null)
+    into v_email,v_verified from auth.users u where u.id=auth.uid();
+  if v_email <> 'mohmedayman7521@gmail.com' or not coalesce(v_verified,false) then
     return false;
   end if;
   insert into public.profiles(id,email,role,account_status,profile_completed)
   values(auth.uid(),v_email,'owner','active',false)
   on conflict(id) do update set role='owner', email=v_email, updated_at=now();
   insert into public.hayati_admin_audit_logs(actor_id,action,details)
-  values(auth.uid(),'owner_claimed',jsonb_build_object('method','verified_email'));
+  values(auth.uid(),'owner_claimed',jsonb_build_object('method','verified_auth_email'));
   return true;
 end;
-$$;
+$;
 
 create or replace function public.hayati_complete_profile(
   p_username text,
