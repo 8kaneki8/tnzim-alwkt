@@ -73,7 +73,7 @@ async function runAuth(fn,successText){
 }
 function authDialog(){
  if(!ready()){message('إعداد الاتصال بـ Supabase غير مكتمل. راجع ملف supabase-config.js.');return}
- modal('<h3 id="hayatiAuthTitle">حسابك في حياتي</h3><p class="muted small">سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="6 أحرف على الأقل"></div><div class="toolbar"><button class="btn" id="authSignIn">دخول</button><button class="btn secondary" id="authSignUp">إنشاء حساب</button></div><div class="toolbar" style="margin-top:10px"><button class="btn ghost" id="authGoogle">المتابعة باستخدام Google</button><button class="btn ghost" id="authReset">نسيت كلمة المرور؟</button></div><div class="modal-actions"><button class="btn ghost" id="authClose">إغلاق</button></div><p class="muted small" id="authStatus" aria-live="polite"></p>');
+ modal('<h3 id="hayatiAuthTitle">حسابك في حياتي</h3><p class="muted small">سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="6 أحرف على الأقل"></div><div class="toolbar"><button class="btn" id="authSignIn">دخول</button><button class="btn secondary" id="authSignUp">إنشاء حساب</button></div><div class="toolbar" style="margin-top:10px"><button class="btn ghost" id="authGoogle">المتابعة باستخدام Google</button><button class="btn ghost" id="authResend">إعادة إرسال تأكيد البريد</button><button class="btn ghost" id="authReset">نسيت كلمة المرور؟</button></div><div class="modal-actions"><button class="btn ghost" id="authClose">إغلاق</button></div><p class="muted small" id="authStatus" aria-live="polite"></p>');
  $('#authClose').onclick=closeModal;
  const email=()=>$('#authEmail')?.value.trim()||'',pass=()=>$('#authPassword')?.value||'';
  const valid=()=>{if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email())){setStatus('اكتب بريدًا إلكترونيًا صحيحًا.');return false}if(pass().length<6){setStatus('كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.');return false}return true};
@@ -82,6 +82,11 @@ function authDialog(){
   if(!valid())return;
   const r=await runAuth(()=>client.auth.signUp({email:email(),password:pass(),options:{data:{name:email().split('@')[0]},emailRedirectTo:location.origin+location.pathname}}));
   if(r?.data?.user){if(r.data.session){closeModal();message('تم إنشاء الحساب وتسجيل الدخول.')}else setStatus('تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى بريدك الإلكتروني، ثم ارجع لتسجيل الدخول.')}
+ };
+ $('#authResend').onclick=async()=>{
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email())){setStatus('اكتب بريدك الإلكتروني أولًا.');return}
+  const r=await runAuth(()=>client.auth.resend({type:'signup',email:email(),options:{emailRedirectTo:location.origin+location.pathname}}));
+  if(r)setStatus('إذا كان الحساب يحتاج إلى تأكيد، فسيتم إرسال رسالة جديدة. تحقق من البريد الوارد والرسائل غير المرغوب فيها.');
  };
  $('#authGoogle').onclick=async()=>{
   const r=await runAuth(()=>client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}));
