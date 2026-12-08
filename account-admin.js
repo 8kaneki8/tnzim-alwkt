@@ -32,6 +32,7 @@ function onProfile(e){
  const b=$('#hayatiAdminLink'),p=currentProfile;
  if(p&&['owner','admin','super_admin'].includes(p.role)&&p.account_status==='active')b?.classList.remove('hidden');else b?.classList.add('hidden');
  if(!p)return;
+ if(e.detail?.error){modal('<h3>يلزم إعداد قاعدة البيانات</h3><p class="muted small">تم تسجيل الدخول، لكن جداول الملف الشخصي وإجراءات الحساب لم تُجهّز بعد. شغّل ملف الترحيل SQL الموجود في المستودع داخل Supabase SQL Editor، ثم أعد تحميل الموقع.</p><button class="btn" onclick="hayatiProfileSignOut()">إغلاق وتسجيل الخروج</button>');return;}
  if(['banned','suspended'].includes(p.account_status)){
   modal('<h3>الحساب غير متاح</h3><p class="muted">حالة الحساب: '+(p.account_status==='banned'?'محظور':'معلّق')+'. تواصل مع إدارة الموقع إذا كنت تعتقد أن هذا خطأ.</p><button class="btn" onclick="hayatiProfileSignOut()">تسجيل الخروج</button>');return;
  }
