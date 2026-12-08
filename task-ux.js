@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const day=()=>typeof today==='function'?today():(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function statusScore(t){return ({done:100,doing:80,missed:60,later:40,todo:20,cancel:0})[t.status]||10}
+function statusScore(t){return ({done:100,doing:80,missed:60,later:40,todo:20,cancel:30})[t.status]||10}
 function completeness(t){return statusScore(t)+(t.completedAt?30:0)+(t.notes?5:0)+(t.favorite?3:0)+((t.focusSessions||[]).length?10:0)+(t.actualStart?5:0)+(t.actualEnd?5:0)}
 function sameTemplateOccurrence(t,r){return t.title===r.title&&(t.time||'')===(r.time||'')&&(t.category||'')===(r.category||'')&&(t.priority||'')===(r.priority||'')&&(t.notes||'')===(r.notes||'')}
 window.hayatiNormalizeRecurringTasks=function(){
@@ -36,7 +36,7 @@ window.hayatiNormalizeRecurringTasks=function(){
   return !r||!sameTemplateOccurrence(t,r);
  });
  const pruned=before-db.tasks.length;
- if(merged||pruned){if(typeof save==='function')save()}
+ if(merged||pruned){if(typeof save==='function')save();if(typeof toast==='function')toast('تم تنظيم المهام المتكررة: إزالة '+merged+' تكرارًا ومعالجة '+pruned+' موعدًا مستقبليًا زائدًا')}
  return {merged,pruned};
 };
 function startAt(t){
