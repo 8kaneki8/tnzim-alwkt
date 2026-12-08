@@ -21,7 +21,7 @@ async function injectEnhancements(response) {
   if (!response || !response.ok) return response;
   const html = await response.text();
   if (html.includes('enhancements.js')) return new Response(html, {status: response.status, statusText: response.statusText, headers: response.headers});
-  const updated = html.replace('</body>', '<script src="./enhancements.js?v=16"></script><script src="./enhancements-v2.js?v=6"></script><script src="./enhancements-v3.js?v=4"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=4"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=1"></script></body>');
+  const updated = html.replace('</body>', '<script src="./enhancements.js?v=17"></script><script src="./enhancements-v2.js?v=7"></script><script src="./enhancements-v3.js?v=5"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=4"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=1"></script></body>');
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('content-encoding');
