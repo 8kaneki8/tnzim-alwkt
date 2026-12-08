@@ -283,6 +283,7 @@ revoke all on public.hayati_admin_audit_logs from anon, authenticated;
 grant select on public.profiles to authenticated;
 revoke insert, delete on public.profiles from anon, authenticated;
 revoke update on public.profiles from anon, authenticated;
+revoke update(id,email,role,account_status,profile_completed,created_at,updated_at,last_login_at) on public.profiles from anon, authenticated;
 grant update(username,display_name,age,country,city,timezone,avatar_url) on public.profiles to authenticated;
 grant select on public.hayati_admin_audit_logs to authenticated;
 
