@@ -32,7 +32,9 @@ create policy "Users can update own profile fields" on public.profiles
 -- Prevent clients from changing their own role, even through the profile update policy.
 revoke update on public.profiles from authenticated;
 grant update (display_name, updated_at) on public.profiles to authenticated;
-grant select, insert on public.profiles to authenticated;
+revoke insert on public.profiles from authenticated;
+grant select on public.profiles to authenticated;
+grant insert (id, display_name) on public.profiles to authenticated;
 
 drop policy if exists "Users can read own cloud data" on public.user_data;
 create policy "Users can read own cloud data" on public.user_data
