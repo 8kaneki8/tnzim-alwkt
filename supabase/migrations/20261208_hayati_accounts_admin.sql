@@ -176,6 +176,36 @@ begin
 end;
 $$;
 
+create table if not exists public.user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.user_data add column if not exists payload jsonb not null default '{}'::jsonb;
+alter table public.user_data add column if not exists updated_at timestamptz not null default now();
+create unique index if not exists user_data_user_id_unique on public.user_data(user_id);
+
+create or replace function public.hayati_is_active_user()
+returns boolean language sql stable security definer set search_path = public, auth
+as $
+  select exists(select 1 from public.profiles p where p.id=auth.uid() and p.account_status='active');
+$;
+
+alter table public.user_data enable row level security;
+do $
+begin
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='user_data' and policyname='hayati_user_data_own') then
+    create policy hayati_user_data_own on public.user_data for all to authenticated
+      using (user_id=auth.uid()) with check (user_id=auth.uid());
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='user_data' and policyname='hayati_user_data_active_account') then
+    create policy hayati_user_data_active_account on public.user_data as restrictive for all to authenticated
+      using (public.hayati_is_active_user()) with check (public.hayati_is_active_user());
+  end if;
+end $;
+grant select,insert,update,delete on public.user_data to authenticated;
+grant execute on function public.hayati_is_active_user() to authenticated;
+
 create or replace function public.hayati_admin_overview()
 returns jsonb language plpgsql stable security definer set search_path = public, auth
 as $$
