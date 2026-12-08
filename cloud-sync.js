@@ -42,14 +42,32 @@ function refreshAccount(){
  const email=$('#hayatiUserEmail');if(email){email.hidden=!logged;email.textContent=logged?(user.email||'حسابك'):''}
 }
 async function loadProfile(){
- if(!user)return;
+ if(!user||!client)return;
  try{
-  const {data,error}=await client.from('profiles').select('display_name,role').eq('id',user.id).maybeSingle();
+  // A verified owner mailbox can claim the owner role through a protected database function.
+  try{await client.rpc('hayati_claim_owner')}catch(e){}
+  try{await client.rpc('hayati_touch_login')}catch(e){}
+  const {data,error}=await client.from('profiles').select('id,email,username,display_name,age,country,city,timezone,avatar_url,role,account_status,profile_completed,created_at,last_login_at').eq('id',user.id).maybeSingle();
   if(error)throw error;
-  profile=data||{role:'user'};
-  if(profile.role==='admin'||profile.role==='super_admin')document.dispatchEvent(new CustomEvent('hayati:admin',{detail:{role:profile.role}}));
- }catch(e){console.error('Hayati profile load failed:',errorText(e));profile={role:'user'}}
+  profile=data||{id:user.id,email:user.email,role:'user',account_status:'active',profile_completed:false};
+  window.HayatiAuthProfile=profile;
+  document.dispatchEvent(new CustomEvent('hayati:profile',{detail:{profile,user}}));
+  if(profile.role==='admin'||profile.role==='owner')document.dispatchEvent(new CustomEvent('hayati:admin',{detail:{role:profile.role}}));
+ }catch(e){
+  console.error('Hayati profile load failed:',errorText(e));
+  profile={id:user.id,email:user.email,role:'user',account_status:'active',profile_completed:false};
+  window.HayatiAuthProfile=profile;
+  document.dispatchEvent(new CustomEvent('hayati:profile',{detail:{profile,user,error:errorText(e)}}));
+ }
 }
+window.HayatiAuth={
+ get client(){return client},
+ get user(){return user},
+ get profile(){return profile},
+ refreshProfile:loadProfile,
+ signOut,
+ get ready(){return !!client}
+};
 function recoveryDialog(){
  recoveryMode=true;
  modal('<h3 id="hayatiAuthTitle">تعيين كلمة مرور جديدة</h3><p class="muted small">أدخل كلمة مرور جديدة لحسابك.</p><div class="field"><label>كلمة المرور الجديدة</label><input id="authNewPassword" type="password" autocomplete="new-password" minlength="6" required></div><div class="field"><label>تأكيد كلمة المرور</label><input id="authConfirmPassword" type="password" autocomplete="new-password" minlength="6" required></div><div class="toolbar"><button class="btn" id="authSavePassword">حفظ كلمة المرور</button><button class="btn ghost" id="authClose">إغلاق</button></div><p class="muted small" id="authStatus" aria-live="polite"></p>');
