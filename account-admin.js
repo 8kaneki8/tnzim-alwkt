@@ -30,7 +30,7 @@ function ensureAdminButton(){
 function onProfile(e){
  currentProfile=e.detail?.profile||window.HayatiAuth?.profile||null;ensureAdminButton();
  const b=$('#hayatiAdminLink'),p=currentProfile;
- if(p&&['owner','admin'].includes(p.role)&&p.account_status==='active')b?.classList.remove('hidden');else b?.classList.add('hidden');
+ if(p&&['owner','admin','super_admin'].includes(p.role)&&p.account_status==='active')b?.classList.remove('hidden');else b?.classList.add('hidden');
  if(!p)return;
  if(['banned','suspended'].includes(p.account_status)){
   modal('<h3>الحساب غير متاح</h3><p class="muted">حالة الحساب: '+(p.account_status==='banned'?'محظور':'معلّق')+'. تواصل مع إدارة الموقع إذا كنت تعتقد أن هذا خطأ.</p><button class="btn" onclick="hayatiProfileSignOut()">تسجيل الخروج</button>');return;
@@ -59,7 +59,7 @@ async function loadUsers(){
  const host=$('#hayatiAdminUsers');if(!host)return;host.textContent='جارٍ تحميل المستخدمين…';
  try{
   const rows=await rpc('hayati_admin_list_users',{p_query:adminQuery,p_role:adminRole,p_status:adminStatus,p_limit:50,p_offset:adminOffset});
-  const owner=currentProfile?.role==='owner';
+  const owner=['owner','super_admin'].includes(currentProfile?.role);
   host.innerHTML='<table class="table"><thead><tr><th>المستخدم</th><th>البريد</th><th>العمر</th><th>الدولة</th><th>الدور</th><th>الحالة</th><th>التسجيل</th><th>الإجراءات</th></tr></thead><tbody>'+(rows||[]).map(u=>'<tr><td><b>'+esc(u.display_name||u.username||'—')+'</b><div class="muted small">@'+esc(u.username||'—')+'</div></td><td>'+esc(u.email||'—')+'</td><td>'+esc(u.age??'—')+'</td><td>'+esc(u.country||'—')+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.account_status)+'</td><td>'+esc(u.created_at?new Date(u.created_at).toLocaleDateString('ar-SA'):'—')+'</td><td><div class="hayati-admin-user-actions">'+(owner&&u.role!=='owner'?'<select id="role-'+u.id+'"><option value="user">User</option><option value="moderator">Moderator</option><option value="admin">Admin</option></select><button class="btn secondary" onclick="hayatiAdminSetRole(\''+u.id+'\')">حفظ الدور</button>':'')+(u.role!=='owner'?'<select id="status-'+u.id+'"><option value="active">نشط</option><option value="suspended">معلّق</option><option value="banned">محظور</option></select><button class="btn ghost" onclick="hayatiAdminSetStatus(\''+u.id+'\')">تحديث الحالة</button>':'')+'</div></td></tr>').join('')+'</tbody></table>'+(rows?.length?'':'<div class="empty">لا توجد نتائج مطابقة.</div>');
   $('#hayatiAdminPageLabel').textContent='صفحة '+(adminOffset/50+1);
  }catch(e){host.innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(e.message)+'</div>'}
@@ -76,7 +76,7 @@ window.hayatiAdminSetRole=async function(id){const role=$('#role-'+id)?.value;if
 window.hayatiAdminSetStatus=async function(id){const status=$('#status-'+id)?.value;if(!status)return;try{await rpc('hayati_admin_set_user_status',{p_user_id:id,p_status:status});toastMsg('تم تحديث حالة الحساب');loadUsers()}catch(e){toastMsg(e.message)}};
 async function renderAdmin(){
  const p=window.HayatiAuth?.profile||currentProfile;
- if(!p||!['owner','admin'].includes(p.role)){location.hash='#dashboard';toastMsg('ليس لديك صلاحية دخول لوحة الإدارة');return}
+ if(!p||!['owner','admin','super_admin'].includes(p.role)){location.hash='#dashboard';toastMsg('ليس لديك صلاحية دخول لوحة الإدارة');return}
  if(p.profile_completed!==true){openProfile();return}
  if(adminTab==='overview')await overview();else if(adminTab==='users')await users();else await logs();
 }
