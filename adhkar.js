@@ -32,7 +32,7 @@ const base=[
 ['ختام القرآن','سبحان ربك رب العزة عما يصفون وسلام على المرسلين والحمد لله رب العالمين',1,'']
 ];
 const eveningText=s=>s.replace(/أصبحنا/g,'أمسينا').replace(/أصبحنا/g,'أمسينا').replace(/أصبحت/g,'أمسيت').replace(/أصبح/g,'أمسى').replace(/النشور/g,'المصير');
-function items(mode){return base.map((x,i)=>({id:'a'+i,title:x[0],text:mode==='evening'?eveningText(x[1]):x[1],target:x[2],note:x[3],benefit:x[4]||''}));}
+function items(mode){return base.map((x,i)=>({id:'a'+i,title:x[0],text:mode==='evening'?eveningText(x[1]):x[1],target:x[2],note:x[3],benefit:x[4]||'',_order:i})).sort((a,b)=>{const rank=x=>x.title==='ختام الذكر'?0:x.title==='الصلاة على النبي ﷺ'?1:2;return rank(a)-rank(b)||a._order-b._order}).map(({_order,...item})=>item);}
 function key(){return 'adhkarProgress';}
 function state(mode){db[key()]=db[key()]||{};const date=today();db[key()][date]=db[key()][date]||{morning:{counts:{}},evening:{counts:{}}};return db[key()][date][mode];}
 function ensureTasks(){db.recurringTasks=db.recurringTasks||[];['morning','evening'].forEach((m,i)=>{const rid='hayati-adhkar-'+m;if(!db.recurringTasks.some(r=>String(r.id)===rid)){db.recurringTasks.push({id:rid,title:i?'أذكار المساء':'أذكار الصباح',startDate:today(),daysOfWeek:[0,1,2,3,4,5,6],time:'',category:'ديني وعبادات',priority:'',durationMinutes:10,active:true,skipDates:[]});}});if(typeof ensureRecurringTasks==='function')ensureRecurringTasks();}
