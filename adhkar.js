@@ -33,7 +33,7 @@ const base=[
 ];
 const eveningText=s=>s.replace(/أصبحنا/g,'أمسينا').replace(/أصبحنا/g,'أمسينا').replace(/أصبحت/g,'أمسيت').replace(/أصبح/g,'أمسى').replace(/النشور/g,'المصير');
 function items(mode){
- const order=['الاستعاذة والبسملة','سورة الفاتحة','أوائل سورة البقرة','آية الكرسي','خواتيم سورة البقرة','سورة الإخلاص','سورة الفلق','سورة الناس','أصبحنا وأصبح الملك لله','فطرة الإسلام','نعمة الله وعافيته','شكر النعمة','الحمد','الرضا بالله','التسبيح العظيم','الاستعاذة من الشرك','الاستعاذة بكلمات الله','دعاء الهم والحزن','الاستعاذة من الكفر والفقر','سؤال العافية','سيد الاستغفار','الاستغفار','ختام الذكر','الصلاة على النبي ﷺ','ختام القرآن'];
+ const order=['الاستعاذة والبسملة','سورة الفاتحة','أوائل سورة البقرة','آية الكرسي','خواتيم سورة البقرة','سورة الإخلاص','سورة الفلق','سورة الناس','بسم الله الذي لا يضر','أصبحنا وأصبح الملك لله','فطرة الإسلام','نعمة الله وعافيته','شكر النعمة','الحمد','الرضا بالله','التسبيح العظيم','الاستعاذة من الشرك','الاستعاذة بكلمات الله','دعاء الهم والحزن','الاستعاذة من الكفر والفقر','سؤال العافية','سيد الاستغفار','الاستغفار','ختام الذكر','الصلاة على النبي ﷺ','ختام القرآن'];
  const rank=new Map(order.map((title,index)=>[title,index]));
  return base.map((x,i)=>({id:'a'+i,title:x[0],text:mode==='evening'?eveningText(x[1]):x[1],target:x[2],note:x[3],benefit:x[4]||'',_order:i}))
  .sort((a,b)=>(rank.get(a.title)??order.length+(a.title==='بسم الله الذي لا يضر'?0:1))-(rank.get(b.title)??order.length+(b.title==='بسم الله الذي لا يضر'?0:1))||a._order-b._order)
@@ -47,7 +47,7 @@ function doneCount(mode){const a=items(mode),s=state(mode);return a.filter(x=>(s
 function completed(mode){return doneCount(mode)===items(mode).length;}
 function css(){if(document.getElementById('adhkar-style'))return;const st=document.createElement('style');st.id='adhkar-style';st.textContent=`
 body.adhkar-focus-mode{overflow-x:hidden;background:var(--bg)}
-body.adhkar-focus-mode .sidebar,body.adhkar-focus-mode .topbar,body.adhkar-focus-mode #modalRoot{display:none!important}
+body.adhkar-focus-mode .sidebar,body.adhkar-focus-mode .topbar,body.adhkar-focus-mode #modalRoot,body.adhkar-focus-mode #hayatiSmartBar{display:none!important}
 body.adhkar-focus-mode .app{display:block!important;min-height:100svh}
 body.adhkar-focus-mode .main{width:100%!important;max-width:none!important;margin:0!important;min-height:100svh}
 body.adhkar-focus-mode .content{width:100%;max-width:none;margin:0;padding:0!important;min-height:100svh}
