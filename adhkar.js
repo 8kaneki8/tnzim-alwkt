@@ -105,6 +105,9 @@ window.adhkarTimerReset=function(){window.adhkarElapsed=0;window.adhkarTimerPain
 if(!window.__adhkarEnterBound){window.__adhkarEnterBound=true;document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!document.body.classList.contains('adhkar-focus-mode'))return;const t=e.target;if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))return;e.preventDefault();window.adhkarTap();});}
 window.adhkarUndo=function(){const it=items(window.adhkarMode)[window.adhkarIndex],s=state(window.adhkarMode);s.counts[it.id]=Math.max(0,(s.counts[it.id]||0)-1);save();render();};
 window.adhkarReset=function(){const it=items(window.adhkarMode)[window.adhkarIndex];if(!confirm('إعادة عداد هذا الذكر إلى الصفر؟'))return;state(window.adhkarMode).counts[it.id]=0;save();render();};
+/* Keep the Adhkar entry visible even if the optional navigation enhancer is unavailable. */
+const adhkarNav=document.getElementById('nav');
+if(adhkarNav&&!adhkarNav.querySelector('[data-page="adhkar"]')){const adhkarButton=document.createElement('button');adhkarButton.type='button';adhkarButton.dataset.page='adhkar';adhkarButton.innerHTML='<span class="ico">☾</span>الأذكار';adhkarNav.appendChild(adhkarButton);}
 if(typeof navItems!=='undefined'&&!navItems.some(x=>x[0]==='adhkar'))navItems.splice(navItems.length-1,0,['adhkar','☾','الأذكار']);
 if(typeof titles!=='undefined')titles.adhkar='الأذكار';if(typeof rebuildNav==='function')rebuildNav();
 })();
