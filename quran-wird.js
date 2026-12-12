@@ -75,10 +75,18 @@ window.addEventListener('message',function(event){
  if(event.origin!=='https://8kaneki8.github.io'||!event.data||event.data.type!=='TAJWEED_WIRD_COMPLETE')return;
  const d=event.data,token=String(d.token||'');let session=null;
  try{session=JSON.parse(sessionStorage.getItem('hayati-wird-session:'+token)||'null')}catch(e){}
- if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage))return;
+ if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage)){
+  const failure={type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر التحقق من جلسة الورد. افتح الورد مرة أخرى من حياتي ثم حاول مجددًا.'};
+  event.source?.postMessage(failure,event.origin);
+  try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify(failure))}catch(e){}
+  return;
+ }
  const p=plan(),t=db.tasks.find(x=>String(x.id)===String(session.taskId));
  if(!p||p.id!==session.planId||!t||t.quranWirdPlanId!==p.id||t.quranWirdDate!==session.date||Number(t.quranWirdStartPage)!==session.startPage||Number(t.quranWirdEndPage)!==session.endPage){
-  event.source?.postMessage({type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر مطابقة الورد مع المهمة الحالية في حياتي.'},event.origin);return;
+  const failure={type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر مطابقة الورد مع المهمة الحالية في حياتي.'};
+  event.source?.postMessage(failure,event.origin);
+  try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify(failure))}catch(e){}
+  return;
  }
  window.hayatiCompleteWird(t.id);
  const saved=(p.history||[]).some(h=>String(h.taskId)===String(t.id)&&h.date===session.date&&h.kind!=='extra');
