@@ -83,7 +83,12 @@ window.addEventListener('message',function(event){
  window.hayatiCompleteWird(t.id);
  const saved=(p.history||[]).some(h=>String(h.taskId)===String(t.id)&&h.date===session.date&&h.kind!=='extra');
  event.source?.postMessage({type:'HAYATI_WIRD_ACK',token,ok:saved,message:saved?'تم تسجيل الورد في حياتي بنجاح.':'لم ينجح حفظ الورد في حياتي. حاول مرة أخرى.'},event.origin);
+ try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify({ok:saved,message:saved?'تم تسجيل الورد في حياتي بنجاح.':'لم ينجح حفظ الورد في حياتي. حاول مرة أخرى.'}))}catch(e){}
  if(saved){try{sessionStorage.removeItem('hayati-wird-session:'+token)}catch(e){}}
+});
+window.addEventListener('storage',function(event){
+ if(event.key!=='hayati-wird-completion-request'||!event.newValue)return;
+ try{const data=JSON.parse(event.newValue);window.dispatchEvent(new MessageEvent('message',{data,origin:'https://8kaneki8.github.io'}))}catch(e){}
 });
 window.hayatiCompleteWird=function(taskId){
  const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;
