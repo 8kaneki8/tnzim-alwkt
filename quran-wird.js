@@ -75,14 +75,15 @@ window.addEventListener('message',function(event){
  if(event.origin!=='https://8kaneki8.github.io'||!event.data||event.data.type!=='TAJWEED_WIRD_COMPLETE')return;
  const d=event.data,token=String(d.token||'');let session=null;
  try{session=JSON.parse(sessionStorage.getItem('hayati-wird-session:'+token)||'null')}catch(e){}
- if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage)){
+ if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage)||session.from.surah!==Number(d.startSurah)||session.from.ayah!==Number(d.startAyah)||session.to.surah!==Number(d.endSurah)||session.to.ayah!==Number(d.endAyah)){
   const failure={type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر التحقق من جلسة الورد. افتح الورد مرة أخرى من حياتي ثم حاول مجددًا.'};
   event.source?.postMessage(failure,event.origin);
   try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify(failure))}catch(e){}
   return;
  }
  const p=plan(),t=db.tasks.find(x=>String(x.id)===String(session.taskId));
- if(!p||p.id!==session.planId||!t||t.quranWirdPlanId!==p.id||t.quranWirdDate!==session.date||Number(t.quranWirdStartPage)!==session.startPage||Number(t.quranWirdEndPage)!==session.endPage){
+ const expected=pageRange(session.startPage,session.endPage-session.startPage+1);
+ if(!p||p.id!==session.planId||!t||t.quranWirdPlanId!==p.id||t.quranWirdDate!==session.date||Number(t.quranWirdStartPage)!==session.startPage||Number(t.quranWirdEndPage)!==session.endPage||!expected||expected.from.surah!==session.from.surah||expected.from.ayah!==session.from.ayah||expected.to.surah!==session.to.surah||expected.to.ayah!==session.to.ayah){
   const failure={type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر مطابقة الورد مع المهمة الحالية في حياتي.'};
   event.source?.postMessage(failure,event.origin);
   try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify(failure))}catch(e){}
