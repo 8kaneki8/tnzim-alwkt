@@ -12,7 +12,8 @@ function readerLink(r,t,p){
  const task=t||ensureTask(),date=task?.quranWirdDate||today();
  const session={token,planId:p?.id||'',taskId:task?.id||'',date,startPage:r.start,endPage:r.end,from:r.from,to:r.to};
  try{sessionStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session))}catch(e){}
- const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1"});
+ const resume=t?.quranWirdProgress;
+ const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1",...(resume?{resumeSurah:String(resume.surah),resumeAyah:String(resume.ayah)}:{})});
  return 'https://8kaneki8.github.io/tjwid/?'+q.toString()
 }
 function meta(id){return surahs().find(s=>s.id===Number(id))}
@@ -72,7 +73,7 @@ window.hayatiSaveWirdSetup=function(e){
  save();closeModal();render();toast('تم حفظ الورد وربطه بمهمة يومية');
 };
 window.addEventListener('message',function(event){
- if(event.origin!=='https://8kaneki8.github.io'||!event.data||event.data.type!=='TAJWEED_WIRD_COMPLETE')return;
+ if(event.origin!=='https://8kaneki8.github.io'||!event.data||!['TAJWEED_WIRD_COMPLETE','TAJWEED_WIRD_PROGRESS'].includes(event.data.type))return;
  const d=event.data,token=String(d.token||'');let session=null;
  try{session=JSON.parse(sessionStorage.getItem('hayati-wird-session:'+token)||'null')}catch(e){}
  if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage)||session.from.surah!==Number(d.startSurah)||session.from.ayah!==Number(d.startAyah)||session.to.surah!==Number(d.endSurah)||session.to.ayah!==Number(d.endAyah)){
@@ -88,6 +89,19 @@ window.addEventListener('message',function(event){
   event.source?.postMessage(failure,event.origin);
   try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify(failure))}catch(e){}
   return;
+ }
+ if(d.type==='TAJWEED_WIRD_PROGRESS'){
+  const currentSurah=Number(d.currentSurah),currentAyah=Number(d.currentAyah),currentMeta=meta(currentSurah);
+  const validPosition=currentMeta&&Number.isInteger(currentAyah)&&currentAyah>=1&&currentAyah<=currentMeta.total_verses;
+  const order=v=>surahs().slice(0,Number(v.surah)-1).reduce((sum,item)=>sum+Number(item.total_verses||0),0)+Number(v.ayah);
+  const within=validPosition&&order({surah:currentSurah,ayah:currentAyah})>=order(session.from)&&order({surah:currentSurah,ayah:currentAyah})<=order(session.to);
+  if(!within){event.source?.postMessage({type:'HAYATI_WIRD_PROGRESS_ACK',token,ok:false,message:'موضع التقدم خارج نطاق الورد.'},event.origin);return;}
+  const previous=t.quranWirdProgress,nextOrder=order({surah:currentSurah,ayah:currentAyah}),previousOrder=previous?order(previous):0;
+  if(nextOrder>=previousOrder){
+   t.quranWirdProgress={surah:currentSurah,ayah:currentAyah,updatedAt:Number(d.updatedAt)||Date.now(),sessionToken:token};
+   t.quranWirdLastActivityAt=Date.now();save();
+  }
+  event.source?.postMessage({type:'HAYATI_WIRD_PROGRESS_ACK',token,ok:true},event.origin);return;
  }
  window.hayatiCompleteWird(t.id);
  const saved=(p.history||[]).some(h=>String(h.taskId)===String(t.id)&&h.date===session.date&&h.kind!=='extra');
