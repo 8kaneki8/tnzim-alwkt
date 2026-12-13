@@ -12,7 +12,7 @@ function readerLink(r,t,p){
  const task=t||ensureTask(),date=task?.quranWirdDate||today();
  const session={token,planId:p?.id||'',taskId:task?.id||'',date,startPage:r.start,endPage:r.end,from:r.from,to:r.to};
  try{sessionStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session))}catch(e){}
- const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token});
+ const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1"});
  return 'https://8kaneki8.github.io/tjwid/?'+q.toString()
 }
 function meta(id){return surahs().find(s=>s.id===Number(id))}
