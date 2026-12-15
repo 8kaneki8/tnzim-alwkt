@@ -136,7 +136,27 @@ function updateGoal(i,v,el){let g=db.goals.find(x=>x.id===i);if(g){g.progress=Ma
 function postpone(i){let t=db.tasks.find(x=>x.id===i);if(t){let d=new Date((t.date||today())+'T12:00:00');d.setDate(d.getDate()+1);t.date=d.toISOString().slice(0,10);t.status='later';save();render();toast('تم تأجيل المهمة إلى اليوم التالي')}}
 function deleteTaskPrompt(i){const item=db.tasks.find(x=>String(x.id)===String(i));if(!item){toast('المهمة غير موجودة');return}if(item.recurringId){const choice=prompt('اختر طريقة الحذف:\n1 - حذف من كل الأيام\n2 - حذف اليوم فقط\nاكتب 1 أو 2');if(choice==='1'){removeRecurringTask(i);return}if(choice==='2'){removeItem('tasks',i);return}if(choice!==null)toast('اختيار غير صحيح');return}removeItem('tasks',i)}
 function removeRecurringTask(i){const item=db.tasks.find(x=>String(x.id)===String(i));if(!item||!item.recurringId){toast('هذه المهمة ليست متكررة');return}const rid=String(item.recurringId);const related=db.tasks.filter(t=>String(t.recurringId)===rid||(t.occurrenceKey&&String(t.occurrenceKey).startsWith(rid+'@')));const label=item.title||'المهمة';if(!confirm('سيتم حذف «'+label+'» من كل الأيام وإيقاف تكرارها، مع حذف جميع مواعيدها. هل تريد المتابعة؟'))return;try{const key='lifeos_ar_backup_before_delete_recurring_all_v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(db))}catch(e){toast('لم يتم الحذف لأن النسخة الاحتياطية لم تُحفظ.');return}const ids=new Set(related.map(t=>String(t.id)));db.recurringTasks=(db.recurringTasks||[]).filter(r=>String(r.id)!==rid);db.tasks=db.tasks.filter(t=>!ids.has(String(t.id)));if(db.timer&&ids.has(String(db.timer.taskId)))db.timer=null;save();render();toast('تم حذف المهمة من كل الأيام وإيقاف تكرارها')}
-function removeItem(col,i){let item=db[col].find(x=>x.id===i);if(col==='tasks'&&item?.recurringId){if(!confirm('حذف هذه المرة فقط؟ ستظل المهمة تتكرر في الأيام القادمة.'))return;let r=db.recurringTasks.find(x=>x.id===item.recurringId);if(r){r.skipDates=r.skipDates||[];r.skipDates.push(item.date)}db.tasks=db.tasks.filter(x=>x.id!==i)}else{if(!confirm('هل تريد حذف هذا العنصر؟'))return;db[col]=db[col].filter(x=>x.id!==i)}save();render();toast('تم الحذف')}
+function removeItem(col,i){
+ const list=db[col];
+ if(!Array.isArray(list)){toast('تعذر العثور على قائمة العناصر');return}
+ const item=list.find(x=>String(x.id)===String(i));
+ if(!item){toast('العنصر غير موجود أو تم حذفه بالفعل');return}
+ if(col==='tasks'&&item.recurringId){
+  if(!confirm('حذف هذه المرة فقط؟ ستظل المهمة تتكرر في الأيام القادمة.'))return;
+  const recurring=(db.recurringTasks||[]).find(x=>String(x.id)===String(item.recurringId));
+  if(recurring&&item.date){recurring.skipDates=Array.isArray(recurring.skipDates)?recurring.skipDates:[];if(!recurring.skipDates.includes(item.date))recurring.skipDates.push(item.date)}
+ }else if(!confirm('هل تريد حذف هذا العنصر؟'))return;
+ const removedId=String(item.id);
+ db[col]=list.filter(x=>String(x.id)!==removedId);
+ if(col==='tasks'){
+  if(db.timer&&String(db.timer.taskId)===removedId)db.timer=null;
+  if(db.pausedTaskTimers)delete db.pausedTaskTimers[removedId];
+ }
+ save();
+ if(typeof window.refreshFreeTimeSlots==='function')window.refreshFreeTimeSlots();
+ render();
+ toast(col==='tasks'?'تم حذف المهمة وتحرير وقتها':'تم الحذف');
+}
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة-حياتي-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){const f=e.target.files&&e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('invalid backup');const imported=normalizeData(parsed);if(!Array.isArray(imported.tasks)||!confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. سيتم حفظ نسخة احتياطية من بياناتك الحالية أولاً. هل تريد المتابعة؟'))return;const backupKey='lifeos_ar_backup_before_import_v1';try{localStorage.setItem(backupKey,JSON.stringify({createdAt:new Date().toISOString(),data:db}));}catch(error){toast('لم يتم الاستيراد لأن النسخة الاحتياطية تعذر حفظها.');return;}db=imported;try{save();render();toast('تم استيراد النسخة بنجاح')}catch(error){toast('تعذر حفظ النسخة المستوردة. بياناتك السابقة محفوظة في النسخة الاحتياطية.');console.error('[Hayati] import save failed:',error)}}catch(error){toast('ملف النسخة غير صالح أو تالف. لم تتغير بياناتك.')}};reader.readAsText(f)}
 function clearData(){if(!confirm('سيتم حذف جميع بياناتك المحفوظة من هذا المتصفح. هل أنت متأكد؟'))return;if(!confirm('تأكيد أخير: هل تريد حذف كل البيانات نهائيًا؟'))return;localStorage.removeItem(STORE);db=load();render();toast('تمت إعادة ضبط البيانات')}
