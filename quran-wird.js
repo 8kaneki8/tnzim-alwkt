@@ -13,8 +13,8 @@ function readerLink(r,t,p){
  const session={token,planId:p?.id||'',taskId:task?.id||'',date,startPage:r.start,endPage:r.end,from:r.from,to:r.to};
  try{sessionStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session))}catch(e){}
  const resume=t?.quranWirdProgress;
- const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1",...(resume?{resumeSurah:String(resume.surah),resumeAyah:String(resume.ayah)}:{})});
- return 'https://8kaneki8.github.io/tjwid/?'+q.toString()
+ const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1",...(resume?{resumeSurah:String(resume.surah),resumeAyah:String(resume.ayah),...(resume.page?{resumePage:String(resume.page)}:{})}:{})});
+ return 'https://8kaneki8.github.io/tjwid/wird.html?'+q.toString()
 }
 function meta(id){return surahs().find(s=>s.id===Number(id))}
 function verseBefore(v){if(v.ayah>1)return {surah:v.surah,ayah:v.ayah-1};const prev=meta(v.surah-1);return prev?{surah:prev.id,ayah:prev.total_verses}:{surah:1,ayah:1}}
@@ -51,7 +51,7 @@ function renderPanel(){
  '<div style="background:var(--pale);border-radius:14px;padding:16px;margin:14px 0"><div class="muted small">ورد اليوم · الصفحات '+r.start+' – '+r.end+'</div><div style="font-size:16px;font-weight:800;margin:8px 0">من '+safe(r.fromText)+' إلى '+safe(r.toText)+'</div><div class="muted small">الجزء المطلوب: '+(r.end-r.start+1)+' '+(r.end-r.start+1===1?'صفحة':'صفحات')+'</div></div>'+
  '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':covered?'ورد اليوم مغطى من رصيدك':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
  '<div class="progress" style="margin:10px 0 14px"><span style="width:'+Math.min(100,Math.round((Number(p.currentPage)-1)/604*100))+'%"></span></div>'+ '<div class="notice" style="margin:10px 0 14px">'+(balance.ahead?'أنت متقدم عن جدولك بـ '+balance.ahead+' '+(balance.ahead===1?'يوم':'أيام')+'.':balance.late?'أنت متأخر عن جدولك بـ '+balance.late+' '+(balance.late===1?'يوم':'أيام')+'.':'أنت على موعدك في الورد، بارك الله فيك.')+'<div class="muted small" style="margin-top:4px">الرصيد يُحسب تلقائيًا: كل ورد إضافي يضيف يومًا، وكل يوم يمر يستهلك يومًا من الرصيد.</div></div>'+
- '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<button class="btn secondary" disabled>الإكمال من تجويد فقط</button>')+((done||covered)?'<button class="btn secondary" onclick="hayatiCompleteExtraWird()">＋ إنجاز ورد إضافي</button>':'')+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح ورد اليوم في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
+ '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<button class="btn secondary" disabled>الإكمال من تجويد فقط</button>')+((done||covered)?'<button class="btn secondary" onclick="hayatiCompleteExtraWird()">＋ إنجاز ورد إضافي</button>':'')+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح صفحة الورد الخاصة في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
  '<p class="muted small" style="margin-top:10px">اسم المهمة المرتبطة: '+safe(p.taskTitle||'الورد القرآني اليومي')+' — تظهر تلقائيًا ضمن مهام اليوم، وإتمامها من هنا يحدّث تقدم الورد.</p>'+
  (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">مكتمل</span></div>').join(''):'')+
  '</section>';
@@ -94,11 +94,11 @@ window.addEventListener('message',function(event){
   const currentSurah=Number(d.currentSurah),currentAyah=Number(d.currentAyah),currentMeta=meta(currentSurah);
   const validPosition=currentMeta&&Number.isInteger(currentAyah)&&currentAyah>=1&&currentAyah<=currentMeta.total_verses;
   const order=v=>surahs().slice(0,Number(v.surah)-1).reduce((sum,item)=>sum+Number(item.total_verses||0),0)+Number(v.ayah);
-  const within=validPosition&&order({surah:currentSurah,ayah:currentAyah})>=order(session.from)&&order({surah:currentSurah,ayah:currentAyah})<=order(session.to);
+  const currentPage=Number(d.currentPage);const withinPage=Number.isInteger(currentPage)&&currentPage>=session.startPage&&currentPage<=session.endPage;const within=validPosition&&withinPage&&order({surah:currentSurah,ayah:currentAyah})>=order(session.from)&&order({surah:currentSurah,ayah:currentAyah})<=order(session.to);
   if(!within){event.source?.postMessage({type:'HAYATI_WIRD_PROGRESS_ACK',token,ok:false,message:'موضع التقدم خارج نطاق الورد.'},event.origin);return;}
   const previous=t.quranWirdProgress,nextOrder=order({surah:currentSurah,ayah:currentAyah}),previousOrder=previous?order(previous):0;
   if(nextOrder>=previousOrder){
-   t.quranWirdProgress={surah:currentSurah,ayah:currentAyah,updatedAt:Number(d.updatedAt)||Date.now(),sessionToken:token};
+   t.quranWirdProgress={surah:currentSurah,ayah:currentAyah,page:currentPage,updatedAt:Number(d.updatedAt)||Date.now(),sessionToken:token};
    t.quranWirdLastActivityAt=Date.now();save();
   }
   event.source?.postMessage({type:'HAYATI_WIRD_PROGRESS_ACK',token,ok:true},event.origin);return;
