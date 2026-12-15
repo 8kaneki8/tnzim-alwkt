@@ -7,6 +7,17 @@ const surahs=()=>window.HAYATI_QURAN_SURAHS||[];
 const starts=()=>window.HAYATI_QURAN_PAGE_STARTS||[];
 const sid=()=> 'quran-wird-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const safe=s=>typeof esc==='function'?esc(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function extraReaderLink(r,p){
+ const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
+ const q=new URLSearchParams({mode:"extra",token,surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end)});
+ return 'https://8kaneki8.github.io/tjwid/wird.html?'+q.toString();
+}
+function extraWirdButton(p,r,done,covered){
+ const start=(done||covered)?Number(p.currentPage):Number(r.end)+1;
+ if(start>604)return '<span class="pill">أتممت صفحات المصحف كلها، تقبل الله منك</span>';
+ const extraRange=pageRange(start,Number(p.pagesPerDay)||1);
+ return '<a class="btn secondary" href="'+extraReaderLink(extraRange,p)+'" target="_blank" rel="noopener noreferrer">＋ ورد إضافي · ابدأ القراءة ↗</a>';
+}
 function readerLink(r,t,p){
  const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
  const task=t||ensureTask(),date=task?.quranWirdDate||today();
@@ -51,7 +62,7 @@ function renderPanel(){
  '<div style="background:var(--pale);border-radius:14px;padding:16px;margin:14px 0"><div class="muted small">ورد اليوم · الصفحات '+r.start+' – '+r.end+'</div><div style="font-size:16px;font-weight:800;margin:8px 0">من '+safe(r.fromText)+' إلى '+safe(r.toText)+'</div><div class="muted small">الجزء المطلوب: '+(r.end-r.start+1)+' '+(r.end-r.start+1===1?'صفحة':'صفحات')+'</div></div>'+
  '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':covered?'ورد اليوم مغطى من رصيدك':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
  '<div class="progress" style="margin:10px 0 14px"><span style="width:'+Math.min(100,Math.round((Number(p.currentPage)-1)/604*100))+'%"></span></div>'+ '<div class="notice" style="margin:10px 0 14px">'+(balance.ahead?'أنت متقدم عن جدولك بـ '+balance.ahead+' '+(balance.ahead===1?'يوم':'أيام')+'.':balance.late?'أنت متأخر عن جدولك بـ '+balance.late+' '+(balance.late===1?'يوم':'أيام')+'.':'أنت على موعدك في الورد، بارك الله فيك.')+'<div class="muted small" style="margin-top:4px">الرصيد يُحسب تلقائيًا: كل ورد إضافي يضيف يومًا، وكل يوم يمر يستهلك يومًا من الرصيد.</div></div>'+
- '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<span class="pill">افتح صفحة الورد الخاصة في تجويد لإكماله</span>')+((done||covered)?'<button class="btn secondary" onclick="hayatiCompleteExtraWird()">＋ إنجاز ورد إضافي</button>':'')+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح صفحة الورد الخاصة في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
+ '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<span class="pill">افتح صفحة الورد الخاصة في تجويد لإكماله</span>')+extraWirdButton(p,r,done,covered)+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح صفحة الورد الخاصة في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
  '<p class="muted small" style="margin-top:10px">اسم المهمة المرتبطة: '+safe(p.taskTitle||'الورد القرآني اليومي')+' — تظهر تلقائيًا ضمن مهام اليوم، وإتمامها من هنا يحدّث تقدم الورد.</p>'+
  (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">مكتمل</span></div>').join(''):'')+
  '</section>';
