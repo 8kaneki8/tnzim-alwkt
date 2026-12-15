@@ -75,6 +75,22 @@ function daySchedule(date,excludeId){
 }
 function freeTimeRanges(date,excludeId){return daySchedule(date,excludeId).gaps}
 function requiredTaskMinutes(){const duration=Math.max(1,Number($('#taskDuration')?.value)||60),on=$('#taskUseSessions')?.checked===true,count=Math.max(1,Math.floor(Number($('#taskSessionCount')?.value)||1)),focus=Math.max(1,Number($('#taskFocus')?.value)||duration),br=Math.max(0,Number($('#taskBreak')?.value??0)||0);return on?count*focus+(count-1)*br:duration}
+function slotBlockNames(date,start,required,excludeId){
+ const end=start+required,names=[];
+ (db.tasks||[]).forEach(t=>{
+  if(t.date!==date||!t.time||t.status==='cancel'||String(t.id)===String(excludeId||''))return;
+  const s=timeMinutes(t.time);if(s===null)return;
+  const e=Math.min(1440,s+taskOccupiedMinutes(t));
+  if(start<e&&end>s)names.push(String(t.title||'مهمة'));
+ });
+ (db.activities||[]).forEach(a=>{
+  if(a.date!==date||!a.time)return;
+  const s=timeMinutes(a.time);if(s===null)return;
+  const rawEnd=timeMinutes(a.end),e=rawEnd!==null&&rawEnd>s?rawEnd:Math.min(1440,s+Math.max(1,Number(a.durationMinutes)||60));
+  if(start<e&&end>s)names.push(String(a.title||'نشاط'));
+ });
+ return [...new Set(names)].slice(0,3);
+}
 function slotConflict(date,start,required,excludeId){const finish=start+required,buffer=Math.max(0,Math.min(30,Number(db.settings?.transitionBufferMinutes??10)));return (db.tasks||[]).some(t=>t.date===date&&t.status!=='cancel'&&String(t.id)!==String(excludeId||'')&&t.time&&(()=>{const s=timeMinutes(t.time);if(s===null)return false;const e=Math.min(1440,s+taskOccupiedMinutes(t));if(start<s)return finish>s;return start<e+buffer})())}
 window.setTaskTransitionBuffer=function(value){const n=Math.max(0,Math.min(30,Number(value)||0));db.settings=db.settings||{};db.settings.transitionBufferMinutes=n;save();refreshFreeTimeSlots();toast('تم ضبط الفاصل بين المهام إلى '+n+' دقيقة')};
 window.refreshFreeTimeSlots=function(){
@@ -83,7 +99,7 @@ window.refreshFreeTimeSlots=function(){
  for(let t=0;t<=1435;t+=5){if(t+required<=1440&&!slotConflict(date,t,required,exclude)){const gap=schedule.gaps.find(g=>t>=g.start&&t+required<=g.end);if(gap)recommendations.push({start:t,gap:gap.end-t-required})}}
  const top=recommendations.slice(0,3),suggested=top.length?'<div class="smart-time-suggestions"><div class="smart-time-title">أقرب الأوقات المتاحة</div><div class="smart-time-list">'+top.map((x,i)=>'<button type="button" class="smart-time-option" onclick="chooseFreeSlot('+x.start+')"><b>'+(i===0?'أول وقت مناسب':i===1?'الاختيار التالي':'اختيار آخر')+'</b><strong>'+timeText(x.start)+'</strong><small>المتبقي في الفترة: '+Math.floor(x.gap/60)+' س '+(x.gap%60)+' د</small></button>').join('')+'</div></div>':'<div class="notice">لا توجد فترة متاحة تكفي مدة المهمة في هذا اليوم. جرّب تقليل المدة أو اختيار يوم آخر.</div>';
  const groups=[{name:'الفجر والصباح',from:0,to:360},{name:'الصباح والظهر',from:360,to:720},{name:'العصر والمساء',from:720,to:1080},{name:'المساء والليل',from:1080,to:1440}];
- const sections=groups.map(g=>{let slots='';for(let t=g.from;t<g.to;t+=5){const conflict=t+required>1440||slotConflict(date,t,required,exclude),isSelected=selected===timeText(t),now=new Date(),past=date===today()&&t<now.getHours()*60+now.getMinutes();slots+='<button type="button" class="time-slot '+(conflict?'is-blocked':'is-available')+(isSelected?' is-selected':'')+'" '+(conflict?'disabled aria-disabled="true" title="محجوز أو لا تكفي المدة"':'onclick="chooseFreeSlot('+t+')"')+'><span>'+timeText(t)+'</span><small>'+(isSelected?'تم الاختيار':conflict?'🔒 غير متاح':past?'وقت سابق · متاح':'متاح')+'</small></button>'}return '<section class="time-group"><h4>'+g.name+'</h4><div class="time-grid">'+slots+'</div></section>'}).join('');
+ const sections=groups.map(g=>{let slots='';for(let t=g.from;t<g.to;t+=5){const conflict=t+required>1440||slotConflict(date,t,required,exclude),isSelected=selected===timeText(t),now=new Date(),past=date===today()&&t<now.getHours()*60+now.getMinutes(),blockNames=conflict?slotBlockNames(date,t,required,exclude):[],blockLabel=blockNames.length?'🔒 '+blockNames.join('، '):t+required>1440?'يتجاوز نهاية اليوم':'فاصل انتقال أو مدة غير كافية';slots+='<button type="button" class="time-slot '+(conflict?'is-blocked':'is-available')+(isSelected?' is-selected':'')+'" '+(conflict?'disabled aria-disabled="true" title="'+esc2(blockLabel)+'"':'onclick="chooseFreeSlot('+t+')"')+'><span>'+timeText(t)+'</span><small>'+(isSelected?'تم الاختيار':conflict?esc2(blockLabel):past?'وقت سابق · متاح':'متاح')+'</small></button>'}return '<section class="time-group"><h4>'+g.name+'</h4><div class="time-grid">'+slots+'</div></section>'}).join('');
  host.innerHTML='<div class="time-picker-head"><div><b>اختار وقت البداية</b><p>المدة المحجوزة: '+required+' دقيقة، وفاصل الانتقال '+buffer+' دقيقة. الأوقات الماضية متاحة للاختيار.</p></div><label class="time-buffer-control">الفاصل بين المهام <select onchange="setTaskTransitionBuffer(this.value)">'+[0,5,10,15,20,30].map(n=>'<option value="'+n+'" '+(n===buffer?'selected':'')+'>'+n+' دقيقة</option>').join('')+'</select></label></div>'+suggested+'<div class="time-grid-toggle"><b>كل المواعيد · كل 5 دقائق</b><span class="muted small">الأوقات المحجوزة فقط غير قابلة للاختيار</span></div>'+sections+'<p class="time-picker-foot">يمكن اختيار وقت سابق أو قادم. يتم فحص مدة المهمة والتعارضات وفاصل الانتقال دون الاعتماد على الوقت الحالي.</p>';
  const timeInput=$('#taskTime');if(timeInput){timeInput.value=selected;timeInput.placeholder='اضغط لاختيار الوقت'}
 };
