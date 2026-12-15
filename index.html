@@ -73,7 +73,7 @@ function taskList(arr,smart=false,limit=Infinity){if(!arr.length)return empty('�
 function render(){
  const v=document.getElementById('view');if(!v)return;
  try{
-  const pages={dashboard:dashboard,planner:planner,tasks:tasksPage,achievements:achievements,calendar:calendar,habits:habits,goals:goals,worship:worship,quran:quran,adhkar:adhkarPage,review:review,focus:focus,analytics:analytics,weekly:weekly,daily:daily,settings:settings};
+  const pages={dashboard:dashboard,planner:planner,tasks:tasksPage,achievements:achievements,calendar:calendar,habits:habits,goals:goals,worship:worship,quran:quran,adhkar:()=>typeof window.adhkarPage==='function'?window.adhkarPage():'<section class="card"><p class="muted">جاري تحميل صفحة الأذكار…</p></section>',review:review,focus:focus,analytics:analytics,weekly:weekly,daily:daily,settings:settings};
   const draw=pages[page]||pages.dashboard;v.innerHTML=draw();
  }catch(error){
   console.error('[Hayati] تعذر عرض الصفحة '+page+':',error);
@@ -168,4 +168,4 @@ document.getElementById('todayDate').textContent=fmt();
 document.body.classList.toggle('dark',db.settings.theme==='dark');
 ensureRecurringTasks();save();render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=1"></script><script src="./cloud-sync.js?v=4"></script><script src="./enhancements.js?v=23"></script><script src="./enhancements-v2.js?v=15"></script><script src="./enhancements-v3.js?v=7"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=14"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=3"></script><script src="./analytics-pro.js?v=2"></script><script src="./task-tools.js?v=4"></script><script src="./adhkar.js?v=12"></script><script src="./smart-planner.js?v=3"></script><script src="./prayer-times.js?v=1"></script><script src="./theme-motion.js?v=1"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=1"></script><script src="./cloud-sync.js?v=4"></script><script src="./enhancements.js?v=23"></script><script src="./enhancements-v2.js?v=15"></script><script src="./enhancements-v3.js?v=7"></script><script src="./quran-wird-data.js?v=1"></script><script src="./quran-wird.js?v=14"></script><script src="./account-admin.js?v=1"></script><script src="./task-ux.js?v=3"></script><script src="./analytics-pro.js?v=2"></script><script src="./task-tools.js?v=4"></script><script src="./adhkar.js?v=13"></script><script src="./smart-planner.js?v=3"></script><script src="./prayer-times.js?v=1"></script><script src="./theme-motion.js?v=1"></script></body></html>
