@@ -141,7 +141,7 @@ function undoWird(task){
  const i=(p.history||[]).findIndex(h=>h.taskId===task.id);if(i<0)return;
  const h=p.history[i];p.history.splice(i,1);p.currentPage=Math.max(Number(p.startPage)||1,...p.history.map(x=>Number(x.endPage)||0).map(n=>n+1));task.status='todo';delete task.completedAt;save();render();toast('تم التراجع عن إتمام الورد');
 }
-const baseToggle=window.toggleTask;
+const baseSetTaskResult=window.setTaskResult;if(typeof baseSetTaskResult==='function')window.setTaskResult=function(id,result){const t=db.tasks.find(x=>String(x.id)===String(id));if(t&&t.quranWirdPlanId&&plan()?.id===t.quranWirdPlanId){if(t.status==='done'&&result!=='done')return undoWird(t);if(result==='done'){toast('لإتمام الورد، افتحه في تجويد واضغط «إنهاء الورد».');return}}return baseSetTaskResult(id,result)};const baseToggle=window.toggleTask;
 if(typeof baseToggle==='function')window.toggleTask=function(id){
  const t=db.tasks.find(x=>String(x.id)===String(id));
  if(t&&t.quranWirdPlanId&&plan()?.id===t.quranWirdPlanId){
