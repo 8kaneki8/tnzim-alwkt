@@ -16,7 +16,7 @@ function extraWirdButton(p,r,done,covered){
  const start=(done||covered)?Number(p.currentPage):Number(r.end)+1;
  if(start>604)return '<span class="pill">أتممت صفحات المصحف كلها، تقبل الله منك</span>';
  const extraRange=pageRange(start,Number(p.pagesPerDay)||1);
- return '<a class="btn secondary" href="'+extraReaderLink(extraRange,p)+'" target="_blank" rel="noopener noreferrer">＋ ورد إضافي · ابدأ القراءة ↗</a>';
+ return '<a class="btn secondary" href="'+extraReaderLink(extraRange,p)+'" target="_blank" rel="noopener noreferrer">＋ ورد إضافي · ابدأ القراءة ↗</a><button class="btn" type="button" onclick="if(confirm(\'هل أتممت قراءة الورد الإضافي من صفحة '+extraRange.start+' إلى '+extraRange.end+'؟\'))hayatiCompleteExtraWird()">✓ إنهاء الورد الإضافي</button><span class="muted small">الزيادة الحالية: الصفحات '+extraRange.start+' – '+extraRange.end+'</span>';
 }
 function readerLink(r,t,p){
  const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
