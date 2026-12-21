@@ -154,6 +154,7 @@ window.hayatiStartTime=function(e){
  if(db.activeTimeEntry){notify('يوجد تسجيل وقت مفتوح. أنهِه أو أوقفه مؤقتًا أولًا.');return}
  const f=new FormData(e.target),title=String(f.get('title')||'').trim();if(!title)return;
  const taskId=String(f.get('taskId')||'')||null,task=taskId?(db.tasks||[]).find(t=>String(t.id)===taskId):null;
+ if(task&&['done','cancel','missed'].includes(task.status)){notify('لا يمكن بدء تسجيل وقت لمهمة مكتملة أو ملغاة أو فائتة.');return}
  const now=Date.now(),d=new Date(now);
  db.activeTimeEntry={id:uid(),title:task?.title||title,category:String(f.get('category')||task?.category||'غير مصنف'),taskId:task?.id||null,date:todayKey(),status:'running',startedAt:now,segmentStartedAt:now,elapsedMs:0};
  saveData();render();

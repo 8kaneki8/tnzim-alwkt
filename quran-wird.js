@@ -1,28 +1,64 @@
 /* Hayati Quran daily wird — linked to a real daily task */
 (function(){
 'use strict';
+if(window.__hayatiQuranWirdLoaded)return;window.__hayatiQuranWirdLoaded=true;
 const $=s=>document.querySelector(s);
 const plan=()=>db.quranWirdPlan||null;
 const surahs=()=>window.HAYATI_QURAN_SURAHS||[];
 const starts=()=>window.HAYATI_QURAN_PAGE_STARTS||[];
 const sid=()=> 'quran-wird-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
 const safe=s=>typeof esc==='function'?esc(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function extraReaderLink(r,p){
- const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
- const q=new URLSearchParams({mode:"extra",token,surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end)});
- return 'https://8kaneki8.github.io/tjwid/wird.html?'+q.toString();
+let extraLinkMemo=null;
+function furthestPage(p){return (p.history||[]).reduce((m,h)=>Math.max(m,Number(h.endPage)||0),0)}
+function extraState(p){
+ const done=(p.history||[]).some(h=>h.date===today()&&h.kind!=='extra');
+ const covered=!done&&wirdBalance(p).ahead>0;
+ return {done,covered};
 }
-function extraWirdButton(p,r,done,covered){
- const start=(done||covered)?Number(p.currentPage):Number(r.end)+1;
- if(start>604)return '<span class="pill">أتممت صفحات المصحف كلها، تقبل الله منك</span>';
- const extraRange=pageRange(start,Number(p.pagesPerDay)||1);
- return '<a class="btn secondary" href="'+extraReaderLink(extraRange,p)+'" target="_blank" rel="noopener noreferrer">＋ ورد إضافي · ابدأ القراءة ↗</a><button class="btn" type="button" onclick="if(confirm(\'هل أتممت قراءة الورد الإضافي من صفحة '+extraRange.start+' إلى '+extraRange.end+'؟\'))hayatiCompleteExtraWird()">✓ إنهاء الورد الإضافي</button><span class="muted small">الزيادة الحالية: الصفحات '+extraRange.start+' – '+extraRange.end+'</span>';
+function expectedExtraRange(p){
+ if(!p||p.active===false)return null;
+ const ppd=Math.max(1,Number(p.pagesPerDay)||1),current=Number(p.currentPage)||1;
+ const {done,covered}=extraState(p);
+ /* الأساسي غير المكتمل: الإضافي يبدأ بعد نطاق الأساسي، لا من صفحته الأولى.
+    الأساسي مكتمل/مغطى: الإضافي يبدأ من الصفحة الحالية. وفي الحالتين لا نعيد
+    نطاقًا سُجّل من قبل (أبعد صفحة مسجلة + 1). */
+ const baseStart=(done||covered)?current:current+ppd;
+ const start=Math.max(baseStart,furthestPage(p)+1>baseStart?furthestPage(p)+1:baseStart);
+ if(start>604)return null;
+ return pageRange(start,ppd);
+}
+function extraIdempotencyKey(p,date,start,end){return 'extra:'+(p.id||'')+':'+date+':'+start+'-'+end}
+function recordedExtra(p,start,end){
+ return (p.history||[]).find(h=>h.kind==='extra'&&Number(h.startPage)===Number(start)&&Number(h.endPage)===Number(end))||null;
+}
+function saveExtraSession(session){
+ try{sessionStorage.setItem('hayati-extra-wird-session:'+session.token,JSON.stringify(session));localStorage.setItem('hayati-extra-wird-session:'+session.token,JSON.stringify(session))}catch(e){}
+}
+window.hayatiSaveExtraWirdSession=function(token){
+ if(extraLinkMemo&&extraLinkMemo.session.token===String(token))saveExtraSession(extraLinkMemo.session);
+};
+function extraReaderLink(r,p){
+ const memoKey=[p.id||'',today(),r.start,r.end].join('|');
+ if(extraLinkMemo&&extraLinkMemo.key===memoKey)return extraLinkMemo.href;
+ const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
+ const session={token,planId:p.id||'',date:today(),startPage:r.start,endPage:r.end,from:r.from,to:r.to,createdAt:Date.now()};
+ const q=new URLSearchParams({mode:"extra",token,surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),date:session.date});
+ const href='https://8kaneki8.github.io/tjwid/wird.html?'+q.toString();
+ extraLinkMemo={key:memoKey,href,session};
+ saveExtraSession(session);
+ return href;
+}
+function extraWirdButton(p){
+ const extraRange=expectedExtraRange(p);
+ if(!extraRange)return '<span class="pill">أتممت صفحات المصحف كلها، تقبل الله منك</span>';
+ const href=extraReaderLink(extraRange,p),token=extraLinkMemo.session.token;
+ return '<a class="btn secondary" href="'+href+'" target="_blank" rel="noopener noreferrer" onclick="hayatiSaveExtraWirdSession(\''+token+'\')">＋ ورد إضافي · ابدأ القراءة ↗</a><button class="btn" type="button" onclick="hayatiConfirmExtraWird(this,'+extraRange.start+','+extraRange.end+')">✓ إنهاء الورد الإضافي</button><span class="muted small">الزيادة الحالية: الصفحات '+extraRange.start+' – '+extraRange.end+' · من '+safe(extraRange.fromText)+' إلى '+safe(extraRange.toText)+'</span>';
 }
 function readerLink(r,t,p){
  const token=(crypto.randomUUID?crypto.randomUUID():sid()+sid()).replace(/[^a-zA-Z0-9-]/g,'');
  const task=t||ensureTask(),date=task?.quranWirdDate||today();
  const session={token,planId:p?.id||'',taskId:task?.id||'',date,startPage:r.start,endPage:r.end,from:r.from,to:r.to};
- try{sessionStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session))}catch(e){}
+ try{sessionStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session));localStorage.setItem('hayati-wird-session:'+token,JSON.stringify(session))}catch(e){}
  const resume=t?.quranWirdProgress;
  const q=new URLSearchParams({surah:String(r.from.surah),ayah:String(r.from.ayah),startSurah:String(r.from.surah),startAyah:String(r.from.ayah),endSurah:String(r.to.surah),endAyah:String(r.to.ayah),startPage:String(r.start),endPage:String(r.end),planId:String(session.planId),taskId:String(session.taskId),date,token,openAtStart:"1",...(resume?{resumeSurah:String(resume.surah),resumeAyah:String(resume.ayah),...(resume.page?{resumePage:String(resume.page)}:{})}:{})});
  return 'https://8kaneki8.github.io/tjwid/wird.html?'+q.toString()
@@ -57,14 +93,14 @@ function renderPanel(){
  if(!p)return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">حدد مقدارًا يوميًا، وسنحسب لك بداية الورد ونهايته حسب صفحات مصحف المدينة (604 صفحات).</p></div><span class="stat-icon">۞</span></div><div class="notice" style="margin:12px 0">مثال: صفحتان يوميًا. سيحدد الموقع لك السورة والآية التي تبدأ منها وتنتهي عندها، ويربط الورد بمهمة يومية في جدول المهام.</div><div class="toolbar"><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد الورد اليومي</button><a class="btn secondary" href="https://8kaneki8.github.io/tjwid/" target="_blank" rel="noopener noreferrer">فتح المصحف والتلاوة</a></div></section>';
  if(p.active===false)return '<section class="card" style="margin:16px 0"><h3>الورد القرآني متوقف</h3><button class="btn" onclick="hayatiOpenWirdSetup()">إعادة تفعيل / تعديل الورد</button></section>';
  if(Number(p.currentPage)>604)return '<section class="card" style="margin:16px 0"><h3>ما شاء الله، أتممت صفحات المصحف في خطتك الحالية</h3><p class="muted small">يمكنك بدء خطة جديدة من صفحة تختارها.</p><button class="btn" onclick="hayatiOpenWirdSetup()">إعداد خطة جديدة</button></section>';
- const t=ensureTask(),r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1),history=(p.history||[]).slice(-7).reverse(),done=(p.history||[]).some(h=>h.date===today()&&h.kind!=='extra'),balance=wirdBalance(p),covered=!done&&balance.ahead>0;
+ const t=ensureTask(),history=(p.history||[]).slice(-7).reverse(),done=(p.history||[]).some(h=>h.date===today()&&h.kind!=='extra'),balance=wirdBalance(p),covered=!done&&balance.ahead>0,displayStart=covered?Math.min(604,Math.max(Number(p.currentPage)||1,furthestPage(p)+1)):(Number(p.currentPage)||1),r=pageRange(displayStart,Number(p.pagesPerDay)||1);
  return '<section class="card" style="margin:16px 0;border-color:#bfdbfe"><div class="row between"><div><h3 style="margin:0">الورد القرآني اليومي</h3><p class="muted small">مقدار الورد: '+Number(p.pagesPerDay)+' '+(Number(p.pagesPerDay)===1?'صفحة':'صفحات')+' يوميًا · صفحة البداية في الخطة: '+p.startPage+'</p></div><span class="stat-icon">۞</span></div>'+
  '<div style="background:var(--pale);border-radius:14px;padding:16px;margin:14px 0"><div class="muted small">ورد اليوم · الصفحات '+r.start+' – '+r.end+'</div><div style="font-size:16px;font-weight:800;margin:8px 0">من '+safe(r.fromText)+' إلى '+safe(r.toText)+'</div><div class="muted small">الجزء المطلوب: '+(r.end-r.start+1)+' '+(r.end-r.start+1===1?'صفحة':'صفحات')+'</div></div>'+
- '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':covered?'ورد اليوم مغطى من رصيدك':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604</span></div>'+
+ '<div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">'+(done?'تم إنجاز ورد اليوم':covered?'ورد اليوم مغطى من رصيدك':t?'مهمة اليوم جاهزة':'بانتظار الورد')+'</span><span class="muted small">التقدم: صفحة '+p.currentPage+' من 604'+(furthestPage(p)>=Number(p.currentPage)?' · وصلت قراءتك المسجلة إلى صفحة '+furthestPage(p):'')+'</span></div>'+
  '<div class="progress" style="margin:10px 0 14px"><span style="width:'+Math.min(100,Math.round((Number(p.currentPage)-1)/604*100))+'%"></span></div>'+ '<div class="notice" style="margin:10px 0 14px">'+(balance.ahead?'أنت متقدم عن جدولك بـ '+balance.ahead+' '+(balance.ahead===1?'يوم':'أيام')+'.':balance.late?'أنت متأخر عن جدولك بـ '+balance.late+' '+(balance.late===1?'يوم':'أيام')+'.':'أنت على موعدك في الورد، بارك الله فيك.')+'<div class="muted small" style="margin-top:4px">الرصيد يُحسب تلقائيًا: كل ورد إضافي يضيف يومًا، وكل يوم يمر يستهلك يومًا من الرصيد.</div></div>'+
- '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<span class="pill">افتح صفحة الورد الخاصة في تجويد لإكماله</span>')+extraWirdButton(p,r,done,covered)+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح صفحة الورد الخاصة في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
+ '<div class="toolbar">'+(done?'<button class="btn secondary" disabled>✓ تم الورد اليوم</button>':covered?'<button class="btn secondary" disabled>✓ مغطى من رصيد التقدم</button>':'<span class="pill">افتح صفحة الورد الخاصة في تجويد لإكماله</span>')+extraWirdButton(p)+(t&&!done&&!covered?'<a class="btn secondary" href="'+readerLink(r,t,p)+'" target="_blank" rel="opener">فتح صفحة الورد الخاصة في تجويد ↗</a>':done?'<span class="pill">الورد التالي جاهز: الصفحات '+r.start+' – '+r.end+'</span>':'')+'<button class="btn secondary" onclick="go(\'tasks\')">عرض المهمة في جدول المهام</button><button class="btn ghost" onclick="hayatiOpenWirdSetup()">تعديل الخطة</button></div>'+
  '<p class="muted small" style="margin-top:10px">اسم المهمة المرتبطة: '+safe(p.taskTitle||'الورد القرآني اليومي')+' — تظهر تلقائيًا ضمن مهام اليوم، وإتمامها من هنا يحدّث تقدم الورد.</p>'+
- (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">مكتمل</span></div>').join(''):'')+
+ (history.length?'<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4>آخر الإنجازات</h4>'+history.map(h=>'<div class="task-row"><div class="task-title">'+safe(h.date)+'<div class="muted small">صفحات '+h.startPage+' – '+h.endPage+'</div></div><span class="pill">'+(h.kind==='extra'?'ورد إضافي مكتمل':'مكتمل')+'</span></div>').join(''):'')+
  '</section>';
 }
 window.hayatiOpenWirdSetup=function(){
@@ -83,10 +119,118 @@ window.hayatiSaveWirdSetup=function(e){
  if(t){t.title=title;const r=pageRange(Number(p.currentPage)||start,pages);t.quranWirdStartPage=r.start;t.quranWirdEndPage=r.end;t.notes='الورد اليومي: من صفحة '+r.start+' إلى صفحة '+r.end+' — '+r.fromText+' إلى '+r.toText}
  save();closeModal();render();toast('تم حفظ الورد وربطه بمهمة يومية');
 };
+
+/* ---- الورد الإضافي: إنهاء idempotent بنطاق صريح ---- */
+let extraCompleting=false;
+function completeExtraWird(start,end,source){
+ const p=plan();
+ if(!p||p.active===false)return {ok:false,message:'لا توجد خطة ورد نشطة في حياتي.'};
+ p.history=p.history||[];
+ start=Number(start);end=Number(end);
+ if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end>604||end<start)
+  return {ok:false,message:'نطاق صفحات الورد الإضافي غير صالح.'};
+ const already=recordedExtra(p,start,end);
+ if(already)return {ok:true,alreadyRecorded:true,message:'تم تسجيل هذا الورد الإضافي من قبل (الصفحات '+start+' – '+end+').'};
+ const expected=expectedExtraRange(p);
+ if(!expected)return {ok:false,message:'أتممت صفحات المصحف كلها في هذه الخطة.'};
+ if(expected.start!==start||expected.end!==end)
+  return {ok:false,message:'تغيّر نطاق الورد الإضافي الحالي إلى الصفحات '+expected.start+' – '+expected.end+'. حدّث الصفحة ثم أكّد النطاق المعروض.'};
+ if(extraCompleting)return {ok:false,message:'جارٍ تسجيل الورد الإضافي الآن.'};
+ extraCompleting=true;
+ try{
+  const {done,covered}=extraState(p),date=today();
+  p.history.push({date,kind:'extra',startPage:start,endPage:end,taskId:null,completedAt:Date.now(),source:source||'manual',idempotencyKey:extraIdempotencyKey(p,date,start,end)});
+  /* لا نتجاوز الأساسي غير المكتمل: يبقى currentPage عند بدايته حتى يُتمّ،
+     وعند إتمامه يقفز فوق الإضافي المسجل (انظر hayatiCompleteWird). */
+  if(done||covered)p.currentPage=Math.max(Number(p.currentPage)||1,end+1);
+  p.lastCompletedAt=Date.now();
+  extraLinkMemo=null;
+  save();render();
+  return {ok:true,alreadyRecorded:false,message:'تقبل الله، تم تسجيل الورد الإضافي (الصفحات '+start+' – '+end+').'};
+ }finally{extraCompleting=false}
+}
+window.hayatiCompleteExtraWird=function(start,end){
+ const p=plan();if(!p)return false;
+ const range=(start===undefined||end===undefined)?expectedExtraRange(p):{start:Number(start),end:Number(end)};
+ if(!range){toast('أتممت صفحات المصحف كلها، تقبل الله منك');return false}
+ const result=completeExtraWird(range.start,range.end,'manual');
+ toast(result.message);
+ return result.ok;
+};
+window.hayatiConfirmExtraWird=function(btn,start,end){
+ const r=pageRange(Number(start),Number(end)-Number(start)+1);
+ const label=r?'من '+r.fromText+' إلى '+r.toText:'';
+ if(!confirm('هل أتممت قراءة الورد الإضافي كاملًا؟\nالصفحات '+start+' إلى '+end+(label?'\n'+label:'')+'\nسيُسجَّل مرة واحدة فقط، ولن يتأثر وردك الأساسي.'))return false;
+ if(btn)btn.disabled=true;
+ const ok=window.hayatiCompleteExtraWird(start,end);
+ if(btn&&document.contains(btn))btn.disabled=false;
+ return ok;
+};
+/* ---- استقبال إكمال الورد الإضافي من تجويد ----
+   العقد: TAJWEED_EXTRA_WIRD_COMPLETE عبر postMessage من
+   https://8kaneki8.github.io أو localStorage بالمفتاح
+   hayati-extra-wird-completion-request، وفيه token/startPage/endPage/
+   startSurah/startAyah/endSurah/endAyah. الرد HAYATI_EXTRA_WIRD_ACK
+   عبر postMessage + localStorage بالمفتاح tajweed-extra-wird-ack:<token>. */
+function extraAck(token,ok,message,extra,source){
+ const ack={type:'HAYATI_WIRD_ACK',kind:'extra',token:String(token||''),ok:!!ok,message,...(extra||{})};
+ try{localStorage.setItem('tajweed-extra-wird-ack:'+ack.token,JSON.stringify(ack))}catch(e){}
+ try{if(source)source.postMessage(ack,'https://8kaneki8.github.io')}catch(e){}
+ return ack;
+}
+function handleExtraWirdComplete(d,source,viaStorage){
+ const token=String(d?.token||'').slice(0,128);
+ const fail=msg=>extraAck(token,false,msg,null,source);
+ if(!/^[A-Za-z0-9-]{8,128}$/.test(token))return fail('رمز جلسة الورد الإضافي غير صالح. افتح الورد الإضافي مرة أخرى من حياتي.');
+ const startPage=Number(d.startPage),endPage=Number(d.endPage);
+ const startSurah=Number(d.startSurah),startAyah=Number(d.startAyah),endSurah=Number(d.endSurah),endAyah=Number(d.endAyah);
+ const fields=[startPage,endPage,startSurah,startAyah,endSurah,endAyah];
+ if(fields.some(n=>!Number.isInteger(n))||startPage<1||endPage>604||endPage<startPage)
+  return fail('بيانات نطاق الورد الإضافي ناقصة أو غير صالحة، فلم يُسجَّل شيء.');
+ const expected=pageRange(startPage,endPage-startPage+1);
+ const startMeta=meta(startSurah),endMeta=meta(endSurah);
+ if(!expected||!startMeta||!endMeta||startAyah<1||startAyah>startMeta.total_verses||endAyah<1||endAyah>endMeta.total_verses||
+    expected.from.surah!==startSurah||expected.from.ayah!==startAyah||expected.to.surah!==endSurah||expected.to.ayah!==endAyah)
+  return fail('السورة والآية لا تطابقان صفحات الورد الإضافي، فلم يُسجَّل شيء.');
+ const p=plan();
+ if(!p||p.active===false)return fail('لا توجد خطة ورد نشطة في حياتي.');
+ p.history=p.history||[];
+ /* تكرار التسليم بعد التسجيل: نجاح حقيقي دون تسجيل ثانٍ، حتى لو حُذفت الجلسة. */
+ if(recordedExtra(p,startPage,endPage))
+  return extraAck(token,true,'تم تسجيل هذا الورد الإضافي في حياتي من قبل.',{startPage,endPage,alreadyRecorded:true},source);
+ let session=null;
+ try{session=JSON.parse(sessionStorage.getItem('hayati-extra-wird-session:'+token)||localStorage.getItem('hayati-extra-wird-session:'+token)||'null')}catch(e){}
+ if(!session){
+  /* عبر storage قد تصل الرسالة لتبويب آخر لا يملك الجلسة؛ لا نكتب ACK فشل
+     يطغى على التبويب الصحيح، ونترك الطلب كما هو. */
+  if(viaStorage)return null;
+  return fail('تعذر التحقق من جلسة الورد الإضافي. افتح الورد الإضافي مرة أخرى من حياتي ثم حاول مجددًا.');
+ }
+ if(session.token!==token||session.planId!==String(p.id||'')||Number(session.startPage)!==startPage||Number(session.endPage)!==endPage||
+    Number(session.from?.surah)!==startSurah||Number(session.from?.ayah)!==startAyah||Number(session.to?.surah)!==endSurah||Number(session.to?.ayah)!==endAyah||
+    (d.planId!==undefined&&String(d.planId)!==String(session.planId))||(d.date!==undefined&&String(d.date)!==String(session.date)))
+  return fail('بيانات الورد الإضافي لا تطابق الجلسة التي فتحتها من حياتي، فلم يُسجَّل شيء.');
+ const result=completeExtraWird(startPage,endPage,'tajweed');
+ if(!result.ok)return fail(result.message);
+ try{sessionStorage.removeItem('hayati-extra-wird-session:'+token);localStorage.removeItem('hayati-extra-wird-session:'+token)}catch(e){}
+ return extraAck(token,true,result.message,{startPage,endPage,alreadyRecorded:!!result.alreadyRecorded},source);
+}
+function processPendingExtraWirdRequest(){
+ let raw=null;
+ try{raw=localStorage.getItem('hayati-extra-wird-completion-request')}catch(e){}
+ if(!raw)return;
+ let data=null;
+ try{data=JSON.parse(raw)}catch(e){return}
+ if(!data||data.type!=='TAJWEED_EXTRA_WIRD_COMPLETE')return;
+ const ack=handleExtraWirdComplete(data,null,true);
+ if(ack){try{localStorage.removeItem('hayati-extra-wird-completion-request')}catch(e){}}
+}
 window.addEventListener('message',function(event){
- if(event.origin!=='https://8kaneki8.github.io'||!event.data||!['TAJWEED_WIRD_COMPLETE','TAJWEED_WIRD_PROGRESS'].includes(event.data.type))return;
+ if(event.origin!=='https://8kaneki8.github.io'||!event.data)return;
+ if(event.data.type==='TAJWEED_EXTRA_WIRD_COMPLETE'){handleExtraWirdComplete(event.data,event.source,false);return}
+ if(!['TAJWEED_WIRD_COMPLETE','TAJWEED_WIRD_PROGRESS'].includes(event.data.type))return;
  const d=event.data,token=String(d.token||'');let session=null;
- try{session=JSON.parse(sessionStorage.getItem('hayati-wird-session:'+token)||'null')}catch(e){}
+ try{session=JSON.parse(sessionStorage.getItem('hayati-wird-session:'+token)||localStorage.getItem('hayati-wird-session:'+token)||'null')}catch(e){}
  if(!session||session.token!==token||session.planId!==String(d.planId||'')||session.taskId!==String(d.taskId||'')||session.date!==String(d.date||'')||session.startPage!==Number(d.startPage)||session.endPage!==Number(d.endPage)||session.from.surah!==Number(d.startSurah)||session.from.ayah!==Number(d.startAyah)||session.to.surah!==Number(d.endSurah)||session.to.ayah!==Number(d.endAyah)){
   const failure={type:'HAYATI_WIRD_ACK',token,ok:false,message:'تعذر التحقق من جلسة الورد. افتح الورد مرة أخرى من حياتي ثم حاول مجددًا.'};
   event.source?.postMessage(failure,event.origin);
@@ -117,13 +261,26 @@ window.addEventListener('message',function(event){
  window.hayatiCompleteWird(t.id);
  const saved=(p.history||[]).some(h=>String(h.taskId)===String(t.id)&&h.date===session.date&&h.kind!=='extra');
  event.source?.postMessage({type:'HAYATI_WIRD_ACK',token,ok:saved,message:saved?'تم تسجيل الورد في حياتي بنجاح.':'لم ينجح حفظ الورد في حياتي. حاول مرة أخرى.'},event.origin);
- try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify({ok:saved,message:saved?'تم تسجيل الورد في حياتي بنجاح.':'لم ينجح حفظ الورد في حياتي. حاول مرة أخرى.'}))}catch(e){}
- if(saved){try{sessionStorage.removeItem('hayati-wird-session:'+token)}catch(e){}}
+ try{localStorage.setItem('tajweed-wird-ack:'+token,JSON.stringify({type:'HAYATI_WIRD_ACK',token,ok:saved,message:saved?'تم تسجيل الورد في حياتي بنجاح.':'لم ينجح حفظ الورد في حياتي. حاول مرة أخرى.'}))}catch(e){}
+ if(saved){try{sessionStorage.removeItem('hayati-wird-session:'+token);localStorage.removeItem('hayati-wird-session:'+token);localStorage.removeItem('hayati-wird-completion-request')}catch(e){}}
 });
 window.addEventListener('storage',function(event){
- if(event.key!=='hayati-wird-completion-request'||!event.newValue)return;
+ if(!event.newValue)return;
+ if(event.key==='hayati-extra-wird-completion-request'){
+  try{
+   const data=JSON.parse(event.newValue);
+   if(data&&data.type==='TAJWEED_EXTRA_WIRD_COMPLETE'){
+    const ack=handleExtraWirdComplete(data,null,true);
+    if(ack){try{localStorage.removeItem('hayati-extra-wird-completion-request')}catch(e){}}
+   }
+  }catch(e){}
+  return;
+ }
+ if(event.key!=='hayati-wird-completion-request')return;
  try{const data=JSON.parse(event.newValue);window.dispatchEvent(new MessageEvent('message',{data,origin:'https://8kaneki8.github.io'}))}catch(e){}
 });
+processPendingExtraWirdRequest();
+try{const pendingDaily=localStorage.getItem('hayati-wird-completion-request');if(pendingDaily){const data=JSON.parse(pendingDaily);if(data&&data.type==='TAJWEED_WIRD_COMPLETE')window.dispatchEvent(new MessageEvent('message',{data,origin:'https://8kaneki8.github.io'}))}}catch(e){}
 window.hayatiCompleteWird=function(taskId){
  const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;
  p.history=p.history||[];
@@ -133,9 +290,8 @@ window.hayatiCompleteWird=function(taskId){
  const r=t&&t.quranWirdStartPage?pageRange(Number(t.quranWirdStartPage),Math.max(1,Number(t.quranWirdEndPage)-Number(t.quranWirdStartPage)+1)):pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);
  if(t){t.status='done';t.completedAt=Date.now()}
  p.history.push({date,kind:'daily',startPage:r.start,endPage:r.end,taskId:t?.id||null,completedAt:Date.now()});
- p.currentPage=Math.max(Number(p.currentPage)||1,r.end+1);p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
+ p.currentPage=Math.max(Number(p.currentPage)||1,r.end+1,furthestPage(p)+1);p.lastCompletedAt=Date.now();extraLinkMemo=null;save();render();toast('تقبل الله، تم تسجيل إنجاز الورد');
 };
-window.hayatiCompleteExtraWird=function(){const p=plan();if(!p||p.active===false||Number(p.currentPage)>604)return;const r=pageRange(Number(p.currentPage)||1,Number(p.pagesPerDay)||1);p.history=p.history||[];p.history.push({date:today(),kind:'extra',startPage:r.start,endPage:r.end,taskId:null,completedAt:Date.now()});p.currentPage=r.end+1;p.lastCompletedAt=Date.now();save();render();toast('تقبل الله، تم تسجيل الورد الإضافي');};
 function undoWird(task){
  const p=plan();if(!p||!confirm('إلغاء تسجيل إتمام الورد؟ سيعود نفس مقدار الصفحات ليكون هو الورد الحالي.'))return;
  const i=(p.history||[]).findIndex(h=>h.taskId===task.id);if(i<0)return;
