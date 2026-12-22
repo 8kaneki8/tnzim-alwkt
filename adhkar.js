@@ -110,10 +110,10 @@ body.adhkar-focus-mode #view{min-height:100svh}
 .adhkar-progress{height:7px;background:var(--line);border-radius:30px;overflow:hidden}
 .adhkar-progress span{display:block;height:100%;background:linear-gradient(90deg,#16a36d,#73d2a5);transition:width .25s}
 .adhkar-card{min-height:min(64svh,620px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(20px,5vw,54px);border:1px solid var(--line);border-radius:28px;background:var(--surface);text-align:center;box-shadow:0 18px 60px #173b5b12;animation:adhkarEnter .3s ease}
-.adhkar-card h2{font-size:clamp(17px,2.3vw,23px);margin:10px 0;color:var(--muted)}
-.adhkar-text{font-family:serif;font-size:clamp(27px,4.2vw,43px);line-height:2.05;max-width:790px;margin:15px auto 12px;color:var(--text)}
+.adhkar-card h2{font-size:clamp(19px,2.6vw,26px);font-weight:800;margin:10px 0;color:var(--blue)}
+.adhkar-text{font-family:'Amiri','Traditional Arabic',serif;font-size:clamp(30px,4.8vw,48px);font-weight:600;line-height:2.2;letter-spacing:0;word-spacing:.06em;max-width:850px;margin:18px auto 14px;color:var(--text)}
 .adhkar-detail{width:min(760px,100%);margin:12px auto 0;text-align:right;border:1px solid var(--line);border-radius:14px;background:var(--pale);color:var(--text);font-size:13px;line-height:1.9}.adhkar-detail summary{cursor:pointer;padding:9px 12px;font-weight:700;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;list-style:none}.adhkar-detail summary::-webkit-details-marker{display:none}.adhkar-detail-summary{font-size:12px;line-height:1.7;color:var(--muted);font-weight:500}.adhkar-detail-open{flex:0 0 auto;font-size:11px;color:var(--blue);white-space:nowrap}.adhkar-detail-body{padding:0 14px 12px}.adhkar-detail-body p{margin:5px 0}.adhkar-detail-body blockquote{margin:6px 0;padding:9px 12px;border-right:3px solid var(--blue);background:var(--surface);border-radius:8px}.adhkar-detail-body a{color:var(--blue);text-decoration:underline}.adhkar-benefit{width:min(760px,100%);margin:4px auto 14px;padding:12px 16px;border-radius:15px;background:var(--pale);color:var(--text);font-size:13px;line-height:1.9;text-align:right}
-.adhkar-counter{font-size:14px;color:var(--muted);margin:10px 0}
+.adhkar-counter{font-size:17px;font-weight:700;color:var(--text);margin:12px 0}
 .adhkar-tap{width:clamp(108px,17vw,142px);height:clamp(108px,17vw,142px);border-radius:50%;border:9px solid #dceee7;background:linear-gradient(145deg,#16865e,#0b6849);color:#fff;font-size:35px;font-weight:800;box-shadow:0 10px 30px #16865e35;cursor:pointer;transition:transform .12s}
 .adhkar-tap:active{transform:scale(.94)}
 .adhkar-hint{font-size:12px;color:var(--muted);margin-top:7px}
@@ -125,7 +125,7 @@ body.adhkar-focus-mode #view{min-height:100svh}
 .adhkar-complete{padding:22px;text-align:center;border-radius:18px;background:#e9f8ef;color:#176344}
 .dark .adhkar-benefit{background:#172b40;color:#e8f4ff}
 @keyframes adhkarEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){.adhkar-wrap{justify-content:flex-start;padding-top:12px}.adhkar-card{min-height:62svh;border-radius:22px;padding:18px 14px}.adhkar-text{line-height:1.9}.adhkar-tools{gap:7px}.adhkar-option-btn{padding:8px 11px}}
+@media(max-width:600px){.adhkar-wrap{justify-content:flex-start;padding-top:12px}.adhkar-card{min-height:62svh;border-radius:22px;padding:20px 16px}.adhkar-text{font-size:clamp(29px,8.4vw,36px);line-height:2.05}.adhkar-tools{gap:7px}.adhkar-option-btn{padding:8px 11px}}
 .adhkar-detail[open] .adhkar-detail-body{animation:adhkarDetailIn .28s ease both}.adhkar-detail summary:focus-visible{outline:2px solid var(--focus,#60a5fa);outline-offset:2px;border-radius:12px}.adhkar-detail summary:active{transform:scale(.995)}.adhkar-option-btn:disabled{opacity:.45;cursor:not-allowed}.adhkar-tap:focus-visible{outline:3px solid var(--focus,#60a5fa);outline-offset:3px}@keyframes adhkarDetailIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.adhkar-card{animation:none}.adhkar-progress span{transition:none}.adhkar-detail[open] .adhkar-detail-body{animation:none}.adhkar-tap{transition:none}}
 .adhkar-home-intro{background:linear-gradient(125deg,#1d4ed8,#2563eb 55%,#0ea5e9);color:#fff;border:0;box-shadow:0 18px 45px #2563eb33;position:relative;overflow:hidden}
